@@ -1,0 +1,75 @@
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.bak
+release.properties
+dependency-reduced-pom.xml
+.flattened-pom.xml
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+*.iml
+*.iws
+
+# Build
+build/
+*.class
+*.jar
+*.war
+*.nar
+*.ear
+
+# Compiled source
+*.com
+*.class
+*.dll
+*.exe
+*.o
+*.so
+
+# Logs
+*.log
+logs/
+.seleniumide/logs/
+
+# Runtime data
+database/
+*.db
+*.sqlite
+*.sqlite3
+.seleniumide/
+
+# OS
+.DS_Store
+Thumbs.db
+.directory
+
+# Node (if used for frontend extensions)
+node_modules/
+package-lock.json
+npm-debug.log
+
+# Test coverage
+coverage/
+.coverage
+
+# Gradle (if switched from Maven)
+.gradle/
+gradle/
+
+# Misc
+.classpath
+.project
+.settings/
+bin/
+
+# Reports
+reports/
+target/
