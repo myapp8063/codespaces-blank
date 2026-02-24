@@ -2,6 +2,8 @@ package com.seleniumide.ui.panels;
 
 import com.seleniumide.model.TestSuite;
 import com.seleniumide.model.TestSuiteManager;
+import com.seleniumide.model.pom.PageObject;
+import com.seleniumide.model.pom.PageObjectManager;
 import com.seleniumide.model.testcase.TestCase;
 import com.seleniumide.model.testcase.TestModelManager;
 import com.seleniumide.ui.dialogs.NewTestCaseDialog;
@@ -234,6 +236,9 @@ public class ProjectExplorerPanel extends VBox {
         MenuItem newTestCaseItem = new MenuItem("New Test Case");
         newTestCaseItem.setOnAction(e -> createNewTestCase());
 
+        MenuItem newPageObjectItem = new MenuItem("New Page Object");
+        newPageObjectItem.setOnAction(e -> createNewPageObject());
+
         MenuItem runTests = new MenuItem("Run Tests");
         runTests.setOnAction(e -> logger.info("Run Tests clicked"));
         
@@ -243,12 +248,14 @@ public class ProjectExplorerPanel extends VBox {
         MenuItem deleteProject = new MenuItem("Delete");
         deleteProject.setOnAction(e -> logger.info("Delete Project clicked"));
         
-        contextMenu.getItems().addAll(newTestCaseItem, new SeparatorMenuItem(), runTests, editProject, new SeparatorMenuItem(), deleteProject);
+        contextMenu.getItems().addAll(newTestCaseItem, newPageObjectItem, new SeparatorMenuItem(), runTests, editProject, new SeparatorMenuItem(), deleteProject);
 
         projectTree.setOnContextMenuRequested(event -> {
             TreeItem<String> selectedItem = projectTree.getSelectionModel().getSelectedItem();
             File selectedFile = getFileFromTreeItem(selectedItem);
-            newTestCaseItem.setDisable(selectedFile == null || !selectedFile.isDirectory());
+            boolean isDirectory = selectedFile != null && selectedFile.isDirectory();
+            newTestCaseItem.setDisable(!isDirectory);
+            newPageObjectItem.setDisable(!isDirectory);
         });
     }
 
@@ -306,6 +313,34 @@ public class ProjectExplorerPanel extends VBox {
                     loadProject(currentProjectDir); // Refresh tree
                 } catch (JAXBException ex) {
                     logger.error("Failed to save new test case file.", ex);
+                }
+            }
+        });
+    }
+
+    private void createNewPageObject() {
+        TreeItem<String> selectedItem = projectTree.getSelectionModel().getSelectedItem();
+        if (selectedItem == null) return;
+
+        File selectedDir = getFileFromTreeItem(selectedItem);
+        if (selectedDir == null || !selectedDir.isDirectory()) return;
+
+        TextInputDialog dialog = new TextInputDialog("NewPageObject");
+        dialog.setTitle("Create New Page Object");
+        dialog.setHeaderText("Enter the name for the new Page Object file.");
+        dialog.setContentText("File Name:");
+        dialog.showAndWait().ifPresent(fileName -> {
+            if (fileName != null && !fileName.trim().isEmpty()) {
+                String finalName = fileName.trim().endsWith(".utpom") ? fileName.trim() : fileName.trim() + ".utpom";
+                File newFile = new File(selectedDir, finalName);
+                try {
+                    PageObject newPageObject = new PageObject();
+                    newPageObject.setPageName(fileName.trim().replace(".utpom", ""));
+                    PageObjectManager.saveToFile(newPageObject, newFile);
+                    logger.info("Created new page object: {}", newFile.getAbsolutePath());
+                    loadProject(currentProjectDir); // Refresh tree
+                } catch (JAXBException ex) {
+                    logger.error("Failed to save new page object file.", ex);
                 }
             }
         });

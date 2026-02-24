@@ -87,7 +87,7 @@ public class PageObjectPanel extends VBox {
         try {
             currentFile = file;
             currentPageObject = PageObjectManager.loadFromFile(file);
-            nameField.setText(currentPageObject.getName());
+            nameField.setText(currentPageObject.getPageName());
             urlField.setText(currentPageObject.getUrl());
             locatorTable.setItems(FXCollections.observableArrayList(currentPageObject.getLocators()));
             logger.info("Loaded Page Object from {}", file.getAbsolutePath());
@@ -99,7 +99,7 @@ public class PageObjectPanel extends VBox {
     public void savePageObject() {
         if (currentPageObject != null && currentFile != null) {
             try {
-                currentPageObject.setName(nameField.getText());
+                currentPageObject.setPageName(nameField.getText());
                 currentPageObject.setUrl(urlField.getText());
                 currentPageObject.getLocators().clear();
                 currentPageObject.getLocators().addAll(locatorTable.getItems());

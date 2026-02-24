@@ -527,7 +527,26 @@ TestProject_XYZ/
 
 ---
 
-### **Phase 10: Installer & Packaging (Weeks 24-25)**
+### **Phase 10: Interactive Inspector HUD (Weeks 24-25)**
+**Objective:** Overhaul the Element Inspector to use a persistent, always-on-top HUD for a seamless and efficient element selection workflow.
+
+**Tasks:**
+- [ ] Re-architect Element Inspector to manage a persistent browser session.
+- [ ] Create a new, separate Stage for the HUD, configured to be always-on-top.
+- [ ] Position the HUD on the left 1/3 of the screen and the browser on the right 2/3.
+- [ ] Inject JavaScript to listen for right-clicks to capture elements, replacing the old hover-and-click method.
+- [ ] Implement a live data-relay mechanism from the HUD back to the main IDE's Page Object editor.
+- [ ] Pre-fill the inspector's URL field from the project's `config.properties`.
+
+**Deliverables:**
+- A highly efficient, non-blocking element inspection workflow.
+- A persistent browser that removes the need for repeated logins.
+- An intuitive right-click-to-capture interaction model.
+- Real-time synchronization between the Inspector HUD and the Page Object editor.
+
+---
+
+### **Phase 11: Installer & Packaging (Weeks 26-27)**
 **Objective:** Create production-ready installer and distribution packages
 
 **Tasks:**

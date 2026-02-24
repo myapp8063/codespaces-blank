@@ -11,7 +11,9 @@ public class PageObject {
     @XmlElement(name = "elementLocator")
     private List<ElementLocator> locators = new ArrayList<>();
 
+    @XmlAttribute
     private String name;
+    @XmlAttribute
     private String url;
 
     public List<ElementLocator> getLocators() {
@@ -22,11 +24,11 @@ public class PageObject {
         this.locators = locators;
     }
 
-    public String getName() {
+    public String getPageName() {
         return name;
     }
 
-    public void setName(String name) {
+    public void setPageName(String name) {
         this.name = name;
     }
 
