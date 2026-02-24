@@ -1,12 +1,42 @@
 package com.seleniumide.ui.panels;
 
+import com.seleniumide.keyword.KeywordRegistry;
+import com.seleniumide.model.testcase.TestCase;
+import com.seleniumide.model.testcase.TestModelManager;
+import com.seleniumide.runner.StepStatus;
+import com.seleniumide.runner.TestCaseResult;
+import com.seleniumide.runner.TestExecutionReport;
+import com.seleniumide.runner.TestExecutor;
+import com.seleniumide.runner.TestRunner;
+import com.seleniumide.runner.TestStepResult;
 import javafx.geometry.Insets;
-import javafx.scene.control.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.Separator;
+import javafx.scene.control.SplitPane;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.io.File;
+import java.io.FileReader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Properties;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
+
 
 /**
  * Test Execution Panel - Right side execution and results
@@ -14,14 +44,29 @@ import org.slf4j.LoggerFactory;
  */
 public class TestExecutionPanel extends VBox {
     private static final Logger logger = LoggerFactory.getLogger(TestExecutionPanel.class);
-    
+
     private ProgressBar executionProgress;
     private Label statusLabel;
+    private Label testsLabel;
+    private Label passedLabel;
+    private Label failedLabel;
     private Label timeLabel;
     private TableView<ExecutionResultRow> resultsTable;
+    private ListView<String> testListView;
+    private final KeywordRegistry keywordRegistry;
+    private TestExecutionReport lastReport;
+    private Button exportButton;
 
-    public TestExecutionPanel() {
+    // UI controls referenced by other methods
+    private ComboBox<String> browserCombo;
+    private CheckBox headlessCheckBox;
+
+    // Optional log consumer (usually wired to ReportViewerPanel.appendLog)
+    private Consumer<String> logConsumer;
+
+    public TestExecutionPanel(KeywordRegistry keywordRegistry) {
         super(5);
+        this.keywordRegistry = keywordRegistry;
         setPadding(new Insets(5));
         setStyle("-fx-border-color: #d0d0d0;");
         initializeComponents();
@@ -37,10 +82,16 @@ public class TestExecutionPanel extends VBox {
         VBox statusSection = createStatusSection();
         getChildren().add(statusSection);
 
-        // Results table
+        // Test list (reorderable) and results table
+        testListView = createTestListView();
         resultsTable = createResultsTable();
-        VBox.setVgrow(resultsTable, javafx.scene.layout.Priority.ALWAYS);
-        getChildren().add(resultsTable);
+
+        SplitPane sp = new SplitPane();
+        sp.setOrientation(javafx.geometry.Orientation.VERTICAL);
+        sp.getItems().addAll(testListView, resultsTable);
+        sp.setDividerPosition(0, 0.4);
+        VBox.setVgrow(sp, javafx.scene.layout.Priority.ALWAYS);
+        getChildren().add(sp);
     }
 
     private HBox createControlBar() {
@@ -49,8 +100,7 @@ public class TestExecutionPanel extends VBox {
         controlBar.setStyle("-fx-background-color: #f9f9f9; -fx-border-color: #d0d0d0; -fx-border-width: 0 0 1 0;");
 
         Button runBtn = new Button("▶ Run Tests");
-        runBtn.setStyle("-fx-font-size: 11px; -fx-padding: 5px 10px; -fx-font-weight: bold;");
-        runBtn.setStyle("-fx-padding: 5px 10px; -fx-background-color: #0078d4; -fx-text-fill: white;");
+        runBtn.setStyle("-fx-font-size: 11px; -fx-padding: 5px 10px; -fx-font-weight: bold; -fx-background-color: #0078d4; -fx-text-fill: white;");
         runBtn.setOnAction(e -> onRunTests());
 
         Button stopBtn = new Button("⏹ Stop");
@@ -65,19 +115,25 @@ public class TestExecutionPanel extends VBox {
         sep1.setStyle("-fx-orientation: vertical;");
 
         Label browserLabel = new Label("Browser:");
-        ComboBox<String> browserCombo = new ComboBox<>();
+        browserCombo = new ComboBox<>();
         browserCombo.setPrefWidth(100);
         browserCombo.getItems().addAll("Chrome", "Firefox", "Edge", "Safari");
         browserCombo.setValue("Chrome");
 
         Label modeLabel = new Label("Mode:");
-        CheckBox headlessCheckBox = new CheckBox("Headless");
+        headlessCheckBox = new CheckBox("Headless");
+        headlessCheckBox.setSelected(false); // default to headed mode
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        
+        exportButton = new Button("Export");
+        exportButton.setStyle("-fx-font-size: 11px; -fx-padding: 5px 10px;");
+        exportButton.setDisable(true);
+        exportButton.setOnAction(e -> onExportReport());
 
-        controlBar.getChildren().addAll(runBtn, stopBtn, pauseBtn, sep1, 
-                                       browserLabel, browserCombo, modeLabel, headlessCheckBox);
+        controlBar.getChildren().addAll(runBtn, stopBtn, pauseBtn, sep1,
+                                       browserLabel, browserCombo, modeLabel, headlessCheckBox, spacer, exportButton);
         return controlBar;
     }
 
@@ -99,13 +155,13 @@ public class TestExecutionPanel extends VBox {
         statusLabel = new Label("Status: Ready");
         statusLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 11px;");
 
-        Label testsLabel = new Label("Tests: 0/0");
+        testsLabel = new Label("Tests: 0/0");
         testsLabel.setStyle("-fx-font-size: 11px;");
 
-        Label passedLabel = new Label("✓ Passed: 0");
+        passedLabel = new Label("✓ Passed: 0");
         passedLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #107c10;");
 
-        Label failedLabel = new Label("✗ Failed: 0");
+        failedLabel = new Label("✗ Failed: 0");
         failedLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #da3b01;");
 
         timeLabel = new Label("Time: 0s");
@@ -142,14 +198,6 @@ public class TestExecutionPanel extends VBox {
 
         table.getColumns().addAll(testCol, statusCol, timeCol, browserCol, messageCol);
 
-        // Add sample data
-        table.getItems().addAll(
-            new ExecutionResultRow("LoginTest_001", "PASS", "2.3s", "Chrome", "Execution successful"),
-            new ExecutionResultRow("DashboardTest_002", "PASS", "1.8s", "Chrome", "Execution successful"),
-            new ExecutionResultRow("SettingsTest_003", "FAIL", "3.5s", "Chrome", "Assertion failed: Element not found"),
-            new ExecutionResultRow("ProfileTest_004", "SKIP", "0.0s", "Chrome", "Skipped by user")
-        );
-
         // Right-click context menu
         ContextMenu contextMenu = new ContextMenu();
         MenuItem viewDetails = new MenuItem("View Details");
@@ -164,10 +212,209 @@ public class TestExecutionPanel extends VBox {
         return table;
     }
 
+    private ListView<String> createTestListView() {
+        ListView<String> lv = new ListView<>();
+        lv.setPrefHeight(150);
+
+        // Enable drag and drop reordering
+        lv.setCellFactory(param -> {
+            ListCell<String> cell = new ListCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty ? null : item);
+                }
+            };
+
+            cell.setOnDragDetected(event -> {
+                if (cell.isEmpty()) return;
+                javafx.scene.input.Dragboard db = cell.startDragAndDrop(javafx.scene.input.TransferMode.MOVE);
+                javafx.scene.input.ClipboardContent cc = new javafx.scene.input.ClipboardContent();
+                cc.putString(cell.getItem());
+                db.setContent(cc);
+                event.consume();
+            });
+
+            cell.setOnDragOver(event -> {
+                if (event.getGestureSource() != cell && event.getDragboard().hasString()) {
+                    event.acceptTransferModes(javafx.scene.input.TransferMode.MOVE);
+                }
+                event.consume();
+            });
+
+            cell.setOnDragDropped(event -> {
+                javafx.scene.input.Dragboard db = event.getDragboard();
+                boolean success = false;
+                if (db.hasString()) {
+                    String dragged = db.getString();
+                    int draggedIdx = lv.getItems().indexOf(dragged);
+                    int thisIdx = cell.getIndex();
+                    if (draggedIdx >= 0) {
+                        lv.getItems().remove(draggedIdx);
+                        if (thisIdx > draggedIdx) thisIdx--;
+                        lv.getItems().add(thisIdx, dragged);
+                        success = true;
+                    }
+                }
+                event.setDropCompleted(success);
+                event.consume();
+            });
+
+            return cell;
+        });
+
+        return lv;
+    }
+
     private void onRunTests() {
         logger.info("Run Tests clicked");
-        statusLabel.setText("Status: Running...");
-        executionProgress.setProgress(0.3);
+        java.util.List<String> tests = new java.util.ArrayList<>(testListView.getItems());
+        runTestsSequentially(tests);
+    }
+
+    public void runSingleTest(String testName) {
+        java.util.List<String> single = new java.util.ArrayList<>();
+        single.add(testName);
+        runTestsSequentially(single);
+    }
+    
+    public void addTestToList(String testFilePath) {
+        if (testFilePath != null && !testListView.getItems().contains(testFilePath)) {
+            testListView.getItems().add(testFilePath);
+        }
+    }
+
+    public void runTestsSequentially(List<String> testFilePaths) {
+        if (testFilePaths == null || testFilePaths.isEmpty()) return;
+        exportButton.setDisable(true);
+        lastReport = null;
+        statusLabel.setText("Status: Preparing...");
+        resultsTable.getItems().clear();
+
+        if (logConsumer != null) {
+            logConsumer.accept("[INFO ] TestExecution: Starting test execution for " + testFilePaths.size() + " test(s).");
+        }
+
+        javafx.concurrent.Task<TestExecutionReport> task = new javafx.concurrent.Task<>() {
+            @Override
+            protected TestExecutionReport call() throws Exception {
+                List<TestCase> testCasesToRun = new ArrayList<>();
+                for (String path : testFilePaths) {
+                    try {
+                        testCasesToRun.add(TestModelManager.loadFromFile(new File(path)));
+                    } catch (Exception e) {
+                        logger.error("Failed to load test case file: {}", path, e);
+                    }
+                }
+
+                if (testCasesToRun.isEmpty()) {
+                    throw new Exception("No valid test cases could be loaded.");
+                }
+
+                javafx.application.Platform.runLater(() -> statusLabel.setText("Status: Running..."));
+                TestExecutor executor = new TestExecutor(keywordRegistry);
+                Properties config = loadTestConfig(new File(testFilePaths.get(0)));
+
+                final TestExecutionReport[] finalReport = {null};
+                
+                TestRunner runner = new TestRunner(testCasesToRun, executor, config, report -> {
+                    finalReport[0] = report;
+                }, logConsumer);
+
+                runner.run();
+
+                return finalReport[0];
+            }
+
+            @Override
+            protected void succeeded() {
+                lastReport = getValue();
+                statusLabel.setText("Status: Completed");
+                if (logConsumer != null) {
+                    logConsumer.accept("[INFO ] TestExecution: Test execution completed.");
+                }
+                updateUIWithReport(lastReport);
+                if (lastReport != null) {
+                    exportButton.setDisable(false);
+                }
+            }
+
+            @Override
+            protected void failed() {
+                statusLabel.setText("Status: Error");
+                String errorMessage = getException() != null ? getException().getMessage() : "Unknown error";
+                if (logConsumer != null) {
+                    logConsumer.accept("[ERROR] TestExecution: Test execution failed critically: " + errorMessage);
+                }
+                getException().printStackTrace();
+            }
+        };
+
+        Thread t = new Thread(task, "TestExecutionManager");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void updateUIWithReport(TestExecutionReport report) {
+        if (report == null) return;
+
+        executionProgress.setProgress(1.0);
+        testsLabel.setText(String.format("Tests: %d/%d", report.getTestsPassed() + report.getTestsFailed(), report.getTotalTests()));
+        passedLabel.setText("✓ Passed: " + report.getTestsPassed());
+        failedLabel.setText("✗ Failed: " + report.getTestsFailed());
+        timeLabel.setText(String.format("Time: %.2fs", report.getTotalDuration() / 1000.0));
+
+        resultsTable.getItems().clear();
+        for (TestCaseResult tcResult : report.getTestCaseResults()) {
+            String message = tcResult.getStepResults().stream()
+                    .filter(sr -> sr.getStatus() == StepStatus.FAIL)
+                    .map(TestStepResult::getErrorMessage)
+                    .collect(Collectors.joining("\n"));
+            if (message.isEmpty()) message = "Execution successful";
+
+            resultsTable.getItems().add(new ExecutionResultRow(
+                    tcResult.getTestCaseName(),
+                    tcResult.getStatus().toString(),
+                    String.format("%.2fs", tcResult.getDuration() / 1000.0),
+                    browserCombo.getValue(),
+                    message
+            ));
+        }
+    }
+
+    private File findProjectRootForTests(java.util.List<String> tests) {
+        if (tests.isEmpty()) return null;
+        File testFile = new File(tests.get(0));
+        File current = testFile.getParentFile();
+        while (current != null && !new File(current, "pom.xml").exists()) {
+            current = current.getParentFile();
+        }
+        return current;
+    }
+    
+    private Properties loadTestConfig(File testFile) {
+        Properties config = new Properties();
+        File projectRoot = findProjectRootForTests(java.util.List.of(testFile.getAbsolutePath()));
+        if (projectRoot != null) {
+            File configFile = new File(projectRoot, "src/main/resources/config.properties");
+            if (configFile.exists()) {
+                try (FileReader reader = new FileReader(configFile)) {
+                    config.load(reader);
+                    if (logConsumer != null) {
+                        logConsumer.accept("[INFO ] TestExecution: Loaded config from " + configFile.getAbsolutePath());
+                    }
+                } catch (java.io.IOException e) {
+                    if (logConsumer != null) {
+                        logConsumer.accept("[ERROR] TestExecution: Failed to load config file: " + e.getMessage());
+                    }
+                }
+            } else {
+                if (logConsumer != null) {
+                    logConsumer.accept("[WARN ] TestExecution: config.properties not found in " + configFile.getAbsolutePath());
+                }
+            }
+        }
+        return config;
     }
 
     private void onStopTests() {
@@ -178,6 +425,15 @@ public class TestExecutionPanel extends VBox {
     private void onPauseTests() {
         logger.info("Pause Tests clicked");
         statusLabel.setText("Status: Paused");
+    }
+
+    private void onExportReport() {
+        if (lastReport == null) {
+            logger.warn("Export report clicked but no report is available.");
+            return;
+        }
+        com.seleniumide.ui.dialogs.ExportReportDialog dialog = new com.seleniumide.ui.dialogs.ExportReportDialog(lastReport);
+        dialog.showAndWait();
     }
 
     /**
@@ -203,5 +459,12 @@ public class TestExecutionPanel extends VBox {
         public String getDuration() { return duration; }
         public String getBrowser() { return browser; }
         public String getMessage() { return message; }
+    }
+
+    /**
+     * Provide a log consumer to receive runtime log lines (e.g. to append to the console).
+     */
+    public void setLogConsumer(Consumer<String> consumer) {
+        this.logConsumer = consumer;
     }
 }

@@ -30,10 +30,13 @@
         <junit.version>5.9.3</junit.version>
         <testng.version>7.7.1</testng.version>
         <pdfbox.version>3.0.0</pdfbox.version>
+        <jfreechart.version>1.5.4</jfreechart.version>
         <jackson.version>2.16.0</jackson.version>
         <commons.io.version>2.14.0</commons.io.version>
         <commons.lang3.version>3.13.0</commons.lang3.version>
         <apache.poi.version>5.2.5</apache.poi.version>
+        <maven.embedder.version>3.9.6</maven.embedder.version>
+        <jaxb.version>4.0.0</jaxb.version>
     </properties>
 
     <dependencies>
@@ -108,6 +111,18 @@
             <artifactId>pdfbox-io</artifactId>
             <version>${pdfbox.version}</version>
         </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox-tools</artifactId>
+            <version>${pdfbox.version}</version>
+        </dependency>
+        
+        <!-- Charting -->
+        <dependency>
+            <groupId>org.jfree</groupId>
+            <artifactId>jfreechart</artifactId>
+            <version>${jfreechart.version}</version>
+        </dependency>
 
         <!-- JSON Processing -->
         <dependency>
@@ -119,6 +134,18 @@
             <groupId>com.fasterxml.jackson.dataformat</groupId>
             <artifactId>jackson-dataformat-yaml</artifactId>
             <version>${jackson.version}</version>
+        </dependency>
+
+        <!-- JAXB for XML Binding -->
+        <dependency>
+            <groupId>jakarta.xml.bind</groupId>
+            <artifactId>jakarta.xml.bind-api</artifactId>
+            <version>${jaxb.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jaxb</groupId>
+            <artifactId>jaxb-runtime</artifactId>
+            <version>${jaxb.version}</version>
         </dependency>
 
         <!-- Apache Commons -->
@@ -153,11 +180,35 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <version>1.9.3</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
             <groupId>org.testng</groupId>
             <artifactId>testng</artifactId>
             <version>${testng.version}</version>
-            <scope>test</scope>
+            <scope>compile</scope>
         </dependency>
+
+        <!-- Maven Embedder for in-process builds -->
+        <dependency>
+            <groupId>org.apache.maven</groupId>
+            <artifactId>maven-embedder</artifactId>
+            <version>${maven.embedder.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.maven</groupId>
+            <artifactId>maven-compat</artifactId>
+            <version>${maven.embedder.version}</version>
+        </dependency>
+        <dependency>
+           <groupId>org.eclipse.sisu</groupId>
+           <artifactId>org.eclipse.sisu.plexus</artifactId>
+           <version>0.3.5</version>
+       </dependency>
+
     </dependencies>
 
     <build>
@@ -200,9 +251,19 @@
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>com.seleniumide.SeleniumIDEApplication</mainClass>
+                                    <mainClass>com.seleniumide.Main</mainClass>
                                 </transformer>
                             </transformers>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
                         </configuration>
                     </execution>
                 </executions>

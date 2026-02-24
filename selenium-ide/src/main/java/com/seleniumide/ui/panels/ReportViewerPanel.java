@@ -4,8 +4,9 @@ import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import com.seleniumide.ui.dialogs.ExportReportDialog;
+import javafx.scene.control.Alert;
 import javafx.scene.layout.VBox;
-import com.seleniumide.ui.panels.ConsolePanel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -14,9 +15,11 @@ import org.slf4j.LoggerFactory;
  */
 public class ReportViewerPanel extends VBox {
     private static final Logger logger = LoggerFactory.getLogger(ReportViewerPanel.class);
-    
+
     private ConsolePanel consolePanel;
     private TabPane reportTabs;
+    private TextArea reportsArea;
+    private Button exportBtn;
 
     public ReportViewerPanel() {
         super(5);
@@ -49,6 +52,7 @@ public class ReportViewerPanel extends VBox {
         debugTab.setClosable(false);
 
         reportTabs.getTabs().addAll(reportsTab, logsTab, debugTab);
+        reportTabs.getSelectionModel().select(logsTab);
         VBox.setVgrow(reportTabs, javafx.scene.layout.Priority.ALWAYS);
         getChildren().add(reportTabs);
     }
@@ -58,9 +62,10 @@ public class ReportViewerPanel extends VBox {
         toolbar.setPadding(new Insets(5));
         toolbar.setStyle("-fx-background-color: #f9f9f9; -fx-border-color: #d0d0d0; -fx-border-width: 0 0 1 0;");
 
-        Button exportBtn = new Button("Export Report");
+        exportBtn = new Button("Export Report");
         exportBtn.setStyle("-fx-font-size: 10px;");
-        exportBtn.setOnAction(e -> onExportReport());
+        // exportBtn.setOnAction(e -> onExportReport());
+        exportBtn.setDisable(true);
 
         Button clearBtn = new Button("Clear");
         clearBtn.setStyle("-fx-font-size: 10px;");
@@ -93,12 +98,13 @@ public class ReportViewerPanel extends VBox {
         Label reportLabel = new Label("Test Execution Reports");
         reportLabel.setStyle("-fx-font-weight: bold;");
 
-        TextArea reportsArea = new TextArea();
+        reportsArea = new TextArea();
         reportsArea.setEditable(false);
         reportsArea.setWrapText(true);
-        reportsArea.setText("═════════════════════════════════════════════════════════\n" +
+        exportBtn.disableProperty().bind(reportsArea.textProperty().isEmpty());
+        reportsArea.setText("=============================================================\n" +
                 "              TEST EXECUTION REPORT\n" +
-                "═════════════════════════════════════════════════════════\n\n" +
+                "=============================================================\n\n" +
                 "Test Suite: Login Tests\n" +
                 "Execution Date: 2026-02-20 16:45:23\n" +
                 "Duration: 15.2 seconds\n" +
@@ -114,8 +120,7 @@ public class ReportViewerPanel extends VBox {
                 "  [FAIL] SettingsTest_003 - 3.5s\n" +
                 "         Error: AssertionError - Element not found\n" +
                 "  [PASS] ProfileTest_004 - 2.1s\n\n" +
-                "═════════════════════════════════════════════════════════\n");
-
+                "=============================================================\n");
         VBox.setVgrow(reportsArea, javafx.scene.layout.Priority.ALWAYS);
         reportsView.getChildren().addAll(reportLabel, reportsArea);
         return reportsView;
@@ -128,16 +133,6 @@ public class ReportViewerPanel extends VBox {
         Label logsLabel = new Label("Console Output & Logs");
         logsLabel.setStyle("-fx-font-weight: bold;");
         consolePanel = new ConsolePanel();
-        consolePanel.appendLog("[INFO ] 2026-02-20 16:45:10 - SeleniumIDEApplication: Starting SeleniumIDE Application");
-        consolePanel.appendLog("[INFO ] 2026-02-20 16:45:11 - DatabaseManager: SQLite database connection established");
-        consolePanel.appendLog("[INFO ] 2026-02-20 16:45:12 - DatabaseManager: Database schema initialized successfully");
-        consolePanel.appendLog("[INFO ] 2026-02-20 16:45:15 - TestExecutionEngine: Starting test execution");
-        consolePanel.appendLog("[DEBUG] 2026-02-20 16:45:16 - SeleniumWrapper: Opening browser: Chrome");
-        consolePanel.appendLog("[DEBUG] 2026-02-20 16:45:18 - TestStep: Executing Click action on element: username_field");
-        consolePanel.appendLog("[DEBUG] 2026-02-20 16:45:19 - TestStep: Executing Type action with value: testuser");
-        consolePanel.appendLog("[DEBUG] 2026-02-20 16:45:20 - TestStep: Taking screenshot");
-        consolePanel.appendLog("[INFO ] 2026-02-20 16:45:23 - TestExecutionEngine: Test execution completed");
-        consolePanel.appendLog("[INFO ] 2026-02-20 16:45:25 - ReportGenerator: PDF report generated successfully");
 
         VBox.setVgrow(consolePanel, javafx.scene.layout.Priority.ALWAYS);
         logsView.getChildren().addAll(logsLabel, consolePanel);
@@ -181,7 +176,13 @@ public class ReportViewerPanel extends VBox {
     }
 
     private void onExportReport() {
-        logger.info("Export Report clicked");
+        // This functionality is now handled by the TestExecutionPanel
+        logger.warn("Legacy Export Report clicked and is disabled.");
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Feature Moved");
+        alert.setHeaderText("Export functionality has been moved.");
+        alert.setContentText("Please use the 'Export' button in the 'Test Execution' panel after a test run is complete.");
+        alert.showAndWait();
     }
 
     private void onClearReports() {

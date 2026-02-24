@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Failed suite [SeleniumIDESuite]">
+  <test thread-count="5" name="SeleniumIDETest(failed)">
+    <classes>
+      <class name="com.example.tests.LoginTest">
+        <methods>
+          <include name="invalidLoginTest"/>
+          <include name="tearDown"/>
+          <include name="validLoginTest"/>
+          <include name="setUp"/>
+        </methods>
+      </class> <!-- com.example.tests.LoginTest -->
+    </classes>
+  </test> <!-- SeleniumIDETest(failed) -->
+</suite> <!-- Failed suite [SeleniumIDESuite] -->

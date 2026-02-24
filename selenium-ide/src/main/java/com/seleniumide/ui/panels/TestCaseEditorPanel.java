@@ -1,26 +1,54 @@
 package com.seleniumide.ui.panels;
 
+import com.seleniumide.keyword.KeywordDescriptor;
+import com.seleniumide.keyword.KeywordRegistry;
+import com.seleniumide.model.testcase.TestCase;
+import com.seleniumide.model.testcase.TestModelManager;
+import com.seleniumide.model.testcase.TestStep;
+import jakarta.xml.bind.JAXBException;
+import javafx.beans.property.BooleanProperty;
+import javafx.collections.ObservableList;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
+import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeTableColumn;
+import javafx.scene.control.TreeTableView;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.Dragboard;
+import com.seleniumide.keyword.ParameterDescriptor;
+import com.seleniumide.keyword.ParameterType;
+import javafx.scene.Node;
+import javafx.scene.input.TransferMode;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.io.File;
+import java.io.IOException;
+import java.util.List;
 
-/**
- * Test Case Editor Panel - Center main editor area
- * For creating and editing test cases and test steps
- */
 public class TestCaseEditorPanel extends VBox {
     private static final Logger logger = LoggerFactory.getLogger(TestCaseEditorPanel.class);
-    
-    private TextArea editorArea;
-    private TableView<TestStepRow> stepsTable;
-    private ComboBox<String> testCaseCombo;
 
-    public TestCaseEditorPanel() {
+    private TreeTableView<TestStep> treeStepsTable;
+    private ComboBox<String> testCaseCombo;
+    private TabPane tabPane;
+    private Tab codeTab;
+    private File currentFile;
+    private TestCase currentTestCase;
+    private TextArea xmlEditorArea;
+    private BooleanProperty testFileOpen = new SimpleBooleanProperty(false);
+    private GridPane propertiesGrid;
+    private TableView<ObservableList<String>> testDataTable;
+    private com.seleniumide.model.TestData currentTestData;
+    private final KeywordRegistry keywordRegistry;
+
+    public TestCaseEditorPanel(KeywordRegistry keywordRegistry) {
         super(5);
+        this.keywordRegistry = keywordRegistry;
         setPadding(new Insets(5));
         setStyle("-fx-border-color: #d0d0d0;");
         initializeComponents();
@@ -28,27 +56,32 @@ public class TestCaseEditorPanel extends VBox {
     }
 
     private void initializeComponents() {
-        // Header - Test case selection
         HBox headerBox = createHeader();
         getChildren().add(headerBox);
 
-        // Create tab pane for different views
-        TabPane tabPane = new TabPane();
+        tabPane = new TabPane();
         tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.SELECTED_TAB);
 
-        // Visual Editor Tab
         Tab visualTab = new Tab("Visual Editor", createVisualEditor());
         visualTab.setClosable(false);
 
-        // Code Editor Tab
-        Tab codeTab = new Tab("Code Editor", createCodeEditor());
+        codeTab = new Tab("XML Editor", createCodeEditor());
         codeTab.setClosable(false);
 
-        // Keywords Tab
         Tab keywordsTab = new Tab("Available Keywords", createKeywordsView());
         keywordsTab.setClosable(false);
+        
+        Tab testDataTab = new Tab("Test Data", createTestDataEditor());
+        testDataTab.setClosable(false);
 
-        tabPane.getTabs().addAll(visualTab, codeTab, keywordsTab);
+        tabPane.getTabs().addAll(visualTab, codeTab, testDataTab, keywordsTab);
+        
+        tabPane.getSelectionModel().selectedItemProperty().addListener((obs, oldTab, newTab) -> {
+            if (newTab.getText().equals("Test Data")) {
+                loadTestData();
+            }
+        });
+        
         VBox.setVgrow(tabPane, javafx.scene.layout.Priority.ALWAYS);
         getChildren().add(tabPane);
     }
@@ -61,11 +94,6 @@ public class TestCaseEditorPanel extends VBox {
         Label testCaseLabel = new Label("Test Case:");
         testCaseCombo = new ComboBox<>();
         testCaseCombo.setPrefWidth(250);
-        testCaseCombo.getItems().addAll(
-            "LoginTest_001",
-            "DashboardTest_002",
-            "SettingsTest_003"
-        );
         testCaseCombo.setValue("Select a test case...");
 
         Button newTestBtn = new Button("+ New Test Case");
@@ -86,17 +114,14 @@ public class TestCaseEditorPanel extends VBox {
         VBox visualEditor = new VBox(5);
         visualEditor.setPadding(new Insets(10));
 
-        // Action Palette
         HBox paletteBox = createActionPalette();
         visualEditor.getChildren().add(paletteBox);
 
-        // Steps Table
-        stepsTable = createStepsTable();
-        VBox.setVgrow(stepsTable, javafx.scene.layout.Priority.ALWAYS);
-        visualEditor.getChildren().add(stepsTable);
+        treeStepsTable = createStepsTreeTable();
+        VBox.setVgrow(treeStepsTable, javafx.scene.layout.Priority.ALWAYS);
+        visualEditor.getChildren().add(treeStepsTable);
 
-        // Propoerties Panel
-        HBox propertiesBox = createPropertiesPanel();
+        VBox propertiesBox = createPropertiesPanel();
         visualEditor.getChildren().add(propertiesBox);
 
         return visualEditor;
@@ -107,100 +132,339 @@ public class TestCaseEditorPanel extends VBox {
         palette.setPadding(new Insets(5));
         palette.setStyle("-fx-border-color: #d0d0d0; -fx-background-color: #f5f5f5;");
 
-        String[] actions = {"Click", "Type", "Assert", "Wait", "Select", "Screenshot", "API Call"};
-        for (String action : actions) {
-            Button btn = new Button(action);
+        List<KeywordDescriptor> descriptors = keywordRegistry.getAllKeywordDescriptors();
+        for (KeywordDescriptor descriptor : descriptors) {
+            Button btn = new Button(descriptor.getName());
             btn.setStyle("-fx-font-size: 10px; -fx-padding: 5px 8px;");
-            btn.setOnAction(e -> onActionSelected(action));
             palette.getChildren().add(btn);
+
+            btn.setOnDragDetected(event -> {
+                Dragboard db = btn.startDragAndDrop(TransferMode.COPY);
+                ClipboardContent content = new ClipboardContent();
+                content.putString("new_step:" + descriptor.getApiId());
+                db.setContent(content);
+                event.consume();
+            });
         }
 
         return palette;
     }
 
-    private TableView<TestStepRow> createStepsTable() {
-        TableView<TestStepRow> table = new TableView<>();
-        table.setPrefHeight(300);
+    private TreeTableView<TestStep> createStepsTreeTable() {
+        treeStepsTable = new TreeTableView<>();
+        treeStepsTable.setPrefHeight(300);
+        treeStepsTable.setShowRoot(true);
 
-        TableColumn<TestStepRow, Integer> stepCol = new TableColumn<>("Step");
-        stepCol.setPrefWidth(50);
-        stepCol.setCellValueFactory(e -> new javafx.beans.property.SimpleObjectProperty<>(e.getValue().getStep()));
+        TreeTableColumn<TestStep, String> actionCol = new TreeTableColumn<>("Action");
+        actionCol.setPrefWidth(300);
+        actionCol.setCellValueFactory(param -> new javafx.beans.property.SimpleStringProperty(param.getValue().getValue().getTitle()));
 
-        TableColumn<TestStepRow, String> actionCol = new TableColumn<>("Action");
-        actionCol.setPrefWidth(100);
-        actionCol.setCellValueFactory(e -> new javafx.beans.property.SimpleStringProperty(e.getValue().getAction()));
-
-        TableColumn<TestStepRow, String> targetCol = new TableColumn<>("Target");
+        TreeTableColumn<TestStep, String> targetCol = new TreeTableColumn<>("Target");
         targetCol.setPrefWidth(150);
-        targetCol.setCellValueFactory(e -> new javafx.beans.property.SimpleStringProperty(e.getValue().getTarget()));
 
-        TableColumn<TestStepRow, String> valueCol = new TableColumn<>("Value");
+        TreeTableColumn<TestStep, String> valueCol = new TreeTableColumn<>("Value");
         valueCol.setPrefWidth(150);
-        valueCol.setCellValueFactory(e -> new javafx.beans.property.SimpleStringProperty(e.getValue().getValue()));
 
-        table.getColumns().addAll(stepCol, actionCol, targetCol, valueCol);
+        treeStepsTable.getColumns().addAll(actionCol, targetCol, valueCol);
 
-        // Add sample data
-        table.getItems().addAll(
-            new TestStepRow(1, "Click", "username_field", ""),
-            new TestStepRow(2, "Type", "username_field", "testuser"),
-            new TestStepRow(3, "Click", "login_btn", ""),
-            new TestStepRow(4, "Wait", "dashboard_element", "10")
-        );
+        treeStepsTable.setRoot(new TreeItem<>(new TestStep()));
+        
+        // Add drag-and-drop functionality
+        
+        treeStepsTable.setOnDragOver(event -> {
+            Dragboard db = event.getDragboard();
+            if (db.hasString()) {
+                event.acceptTransferModes(TransferMode.COPY_OR_MOVE);
+                event.consume();
+            }
+        });
+        
+        treeStepsTable.setOnDragDropped(event -> {
+            Dragboard db = event.getDragboard();
+            boolean success = false;
+            if (db.hasString() && db.getString().startsWith("new_step:")) {
+                String apiId = db.getString().substring("new_step:".length());
+                addTestStep(apiId, -1); // Add to the end
+                success = true;
+            }
+            event.setDropCompleted(success);
+            event.consume();
+        });
 
-        return table;
+        treeStepsTable.getSelectionModel().selectedItemProperty().addListener((obs, oldSelection, newSelection) -> {
+            if (newSelection != null && newSelection.getValue() != null) {
+                populatePropertiesPanel(newSelection.getValue());
+            } else {
+                clearPropertiesPanel();
+            }
+        });
+        
+        treeStepsTable.setRowFactory(tv -> {
+            TreeTableRow<TestStep> row = new TreeTableRow<>();
+
+            row.setOnDragDetected(event -> {
+                if (!row.isEmpty()) {
+                    Dragboard db = row.startDragAndDrop(TransferMode.MOVE);
+                    db.setDragView(row.snapshot(null, null));
+                    ClipboardContent cc = new ClipboardContent();
+                    cc.putString(String.valueOf(row.getIndex()));
+                    db.setContent(cc);
+                    event.consume();
+                }
+            });
+
+            row.setOnDragOver(event -> {
+                Dragboard db = event.getDragboard();
+                if (db.hasString()) {
+                    event.acceptTransferModes(TransferMode.COPY_OR_MOVE);
+                    event.consume();
+                }
+            });
+
+            row.setOnDragDropped(event -> {
+                Dragboard db = event.getDragboard();
+                boolean success = false;
+                if (db.hasString()) {
+                     if (db.getString().startsWith("new_step:")) {
+                        String apiId = db.getString().substring("new_step:".length());
+                        int dropIndex = row.isEmpty() ? treeStepsTable.getRoot().getChildren().size() : row.getIndex();
+                        addTestStep(apiId, dropIndex);
+                        success = true;
+                    } else {
+                        try {
+                            int draggedIndex = Integer.parseInt(db.getString());
+
+                            // Model part
+                            TestStep draggedStep = currentTestCase.getSteps().remove(draggedIndex);
+
+                            // UI part
+                            TreeItem<TestStep> draggedItem = treeStepsTable.getRoot().getChildren().remove(draggedIndex);
+
+                            int dropIndex = row.isEmpty() ? treeStepsTable.getRoot().getChildren().size() : row.getIndex();
+
+                            // Add to new position in model and UI
+                            currentTestCase.getSteps().add(dropIndex, draggedStep);
+                            treeStepsTable.getRoot().getChildren().add(dropIndex, draggedItem);
+
+                            success = true;
+                            treeStepsTable.getSelectionModel().select(draggedItem);
+                            updateXmlView();
+                        } catch (NumberFormatException e) {
+                            logger.warn("Failed to parse dragged index", e);
+                        }
+                    }
+                }
+                event.setDropCompleted(success);
+                event.consume();
+            });
+
+            return row;
+        });
+
+        return treeStepsTable;
+    }
+    
+    private void addTestStep(String apiId, int index) {
+        KeywordDescriptor descriptor = keywordRegistry.getKeywordDescriptor(apiId);
+        if (descriptor == null) {
+            logger.warn("Attempted to add a step for an unknown apiId: {}", apiId);
+            return;
+        }
+
+        TestStep newStep = new TestStep();
+        newStep.setApiId(apiId);
+        newStep.setTitle(descriptor.getName());
+
+        TreeItem<TestStep> newItem = new TreeItem<>(newStep);
+
+        if (index < 0 || index >= treeStepsTable.getRoot().getChildren().size()) {
+            // Add to the end
+            treeStepsTable.getRoot().getChildren().add(newItem);
+            currentTestCase.getSteps().add(newStep);
+        } else {
+            // Insert at a specific index
+            treeStepsTable.getRoot().getChildren().add(index, newItem);
+            currentTestCase.getSteps().add(index, newStep);
+        }
+
+        updateXmlView();
+    }
+    
+    private void populateTree() {
+        if (currentTestCase == null || treeStepsTable == null) {
+            return;
+        }
+
+        TestStep rootStep = new TestStep();
+        rootStep.setTitle(currentFile.getName());
+        TreeItem<TestStep> rootItem = new TreeItem<>(rootStep);
+        treeStepsTable.setRoot(rootItem);
+
+        for (com.seleniumide.model.testcase.TestStep step : currentTestCase.getSteps()) {
+            TreeItem<TestStep> stepItem = new TreeItem<>(step);
+            rootItem.getChildren().add(stepItem);
+            addNestedSteps(stepItem, step);
+        }
+
+        rootItem.setExpanded(true);
+    }
+    
+    private void addNestedSteps(TreeItem<TestStep> parentItem, TestStep parentStep) {
+        if (parentStep.getNestedSteps() != null) {
+            for (com.seleniumide.model.testcase.NestedSteps nested : parentStep.getNestedSteps()) {
+                for (TestStep nestedStep : nested.getSteps()) {
+                    TreeItem<TestStep> nestedItem = new TreeItem<>(nestedStep);
+                    parentItem.getChildren().add(nestedItem);
+                    addNestedSteps(nestedItem, nestedStep);
+                }
+            }
+        }
+        parentItem.setExpanded(true);
     }
 
-    private HBox createPropertiesPanel() {
-        HBox propertiesBox = new HBox(10);
-        propertiesBox.setPadding(new Insets(5));
-        propertiesBox.setStyle("-fx-border-color: #d0d0d0; -fx-background-color: #f9f9f9;");
+    private VBox createPropertiesPanel() {
+        VBox propertiesPanel = new VBox(5);
+        propertiesPanel.setPadding(new Insets(5));
+        propertiesPanel.setStyle("-fx-border-color: #d0d0d0; -fx-background-color: #f9f9f9;");
 
-        Label descLabel = new Label("Step Description:");
-        TextField descField = new TextField();
-        descField.setPrefWidth(400);
+        propertiesGrid = new GridPane();
+        propertiesGrid.setHgap(10);
+        propertiesGrid.setVgap(5);
 
-        Button deleteStepBtn = new Button("Delete Step");
-        deleteStepBtn.setOnAction(e -> logger.info("Delete step clicked"));
+        propertiesPanel.getChildren().add(propertiesGrid);
+        return propertiesPanel;
+    }
 
-        Button moveUpBtn = new Button("↑");
-        moveUpBtn.setStyle("-fx-font-size: 10px; -fx-padding: 3px 6px;");
-        moveUpBtn.setOnAction(e -> logger.info("Move up clicked"));
+    private void populatePropertiesPanel(TestStep step) {
+        propertiesGrid.getChildren().clear();
 
-        Button moveDownBtn = new Button("↓");
-        moveDownBtn.setStyle("-fx-font-size: 10px; -fx-padding: 3px 6px;");
-        moveDownBtn.setOnAction(e -> logger.info("Move down clicked"));
+        KeywordDescriptor descriptor = keywordRegistry.getKeywordDescriptor(step.getApiId());
+        if (descriptor == null) {
+            return;
+        }
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        int rowIndex = 0;
+        for (ParameterDescriptor paramDesc : descriptor.getParameters()) {
+            Label label = new Label(paramDesc.getName());
+            Node editor = createParameterEditor(step, paramDesc);
+            propertiesGrid.add(label, 0, rowIndex);
+            propertiesGrid.add(editor, 1, rowIndex);
+            rowIndex++;
+        }
+    }
 
-        propertiesBox.getChildren().addAll(descLabel, descField, moveUpBtn, moveDownBtn, deleteStepBtn);
-        return propertiesBox;
+    private Node createParameterEditor(TestStep step, ParameterDescriptor paramDesc) {
+        ParameterType type = paramDesc.getType();
+        com.seleniumide.model.testcase.Parameter parameter = step.getOrCreateParameter(paramDesc.getName());
+
+        switch (type) {
+            case STRING:
+            case ELEMENT_LOCATOR:
+                TextField textField = new TextField(parameter.getParameterValue().getValue());
+                textField.textProperty().addListener((obs, oldVal, newVal) -> {
+                    parameter.getParameterValue().setValue(newVal);
+                    updateXmlView();
+                });
+                return textField;
+            case BOOLEAN:
+                CheckBox checkBox = new CheckBox();
+                checkBox.setSelected(Boolean.parseBoolean(parameter.getParameterValue().getValue()));
+                checkBox.selectedProperty().addListener((obs, oldVal, newVal) -> {
+                    parameter.getParameterValue().setValue(String.valueOf(newVal));
+                    updateXmlView();
+                });
+                return checkBox;
+            case INTEGER:
+                Spinner<Integer> spinner = new Spinner<>(Integer.MIN_VALUE, Integer.MAX_VALUE, 0);
+                spinner.setEditable(true);
+                try {
+                    spinner.getValueFactory().setValue(Integer.parseInt(parameter.getParameterValue().getValue()));
+                } catch (NumberFormatException e) {
+                    // ignore and keep default value
+                }
+                spinner.valueProperty().addListener((obs, oldVal, newVal) -> {
+                    parameter.getParameterValue().setValue(String.valueOf(newVal));
+                    updateXmlView();
+                });
+                return spinner;
+            default:
+                return new Label("Unsupported parameter type: " + type);
+        }
+    }
+
+    private void clearPropertiesPanel() {
+        propertiesGrid.getChildren().clear();
     }
 
     private VBox createCodeEditor() {
         VBox codeEditor = new VBox(5);
         codeEditor.setPadding(new Insets(10));
 
-        Label label = new Label("Generated Java Code (Preview)");
+        Label label = new Label("Source XML");
         label.setStyle("-fx-font-weight: bold;");
 
-        editorArea = new TextArea();
-        editorArea.setWrapText(false);
-        editorArea.setStyle("-fx-font-family: 'Courier New', 'Monospace'; -fx-font-size: 11;");
-        editorArea.setText("// Generated Java test code will appear here\n" +
-                "@Test\n" +
-                "public void testLogin() {\n" +
-                "    driver.findElement(By.id(\"username\")).sendKeys(\"testuser\");\n" +
-                "    driver.findElement(By.id(\"login\")).click();\n" +
-                "    WebDriverWait wait = new WebDriverWait(driver, 10);\n" +
-                "    wait.until(ExpectedConditions.presenceOfElementLocated(By.id(\"dashboard\")));\n" +
-                "    Assert.assertTrue(driver.findElement(By.id(\"dashboard\")).isDisplayed());\n" +
-                "}\n");
+        xmlEditorArea = new TextArea();
+        xmlEditorArea.setWrapText(false);
+        xmlEditorArea.setStyle("-fx-font-family: 'Courier New', 'Monospace'; -fx-font-size: 11;");
+        xmlEditorArea.setEditable(true);
 
-        VBox.setVgrow(editorArea, javafx.scene.layout.Priority.ALWAYS);
-        codeEditor.getChildren().addAll(label, editorArea);
+        VBox.setVgrow(xmlEditorArea, javafx.scene.layout.Priority.ALWAYS);
+        codeEditor.getChildren().addAll(label, xmlEditorArea);
         return codeEditor;
+    }
+
+    public void openFile(File file) {
+        if (file == null || !file.exists()) return;
+
+        clearTestData();
+        if (file.getName().endsWith(".utstest")) {
+            try {
+                currentTestCase = TestModelManager.loadFromFile(file);
+                currentFile = file;
+                testFileOpen.set(true);
+                
+                populateTree();
+                updateXmlView();
+                loadTestData();
+                
+                logger.info("Opened test case: {}", file.getAbsolutePath());
+            } catch (JAXBException e) {
+                logger.error("Failed to load test case file: {}", file.getAbsolutePath(), e);
+                currentTestCase = null;
+                currentFile = null;
+                testFileOpen.set(false);
+            }
+        } else {
+             try {
+                String content = new String(java.nio.file.Files.readAllBytes(file.toPath()));
+                xmlEditorArea.setText(content);
+            } catch (IOException e) {
+                logger.error("Failed to read file: {}", file.getAbsolutePath(), e);
+            }
+            currentFile = file;
+            testFileOpen.set(false);
+            if (tabPane != null && codeTab != null) {
+                tabPane.getSelectionModel().select(codeTab);
+            }
+        }
+    }
+
+    private void updateXmlView() {
+        if (currentTestCase != null) {
+            try {
+                xmlEditorArea.setText(TestModelManager.getXml(currentTestCase));
+            } catch (JAXBException e) {
+                logger.error("Failed to generate XML view", e);
+            }
+        }
+    }
+
+    public File getCurrentOpenFile() {
+        return currentFile;
+    }
+
+    public BooleanProperty testFileOpenProperty() {
+        return testFileOpen;
     }
 
     private VBox createKeywordsView() {
@@ -213,57 +477,169 @@ public class TestCaseEditorPanel extends VBox {
         TextArea keywordsArea = new TextArea();
         keywordsArea.setEditable(false);
         keywordsArea.setWrapText(true);
-        keywordsArea.setText("Click\n" +
-                "  - Clicks on an element\n\n" +
-                "Type\n" +
-                "  - Types text into a field\n\n" +
-                "Assert\n" +
-                "  - Verifies element or text presence\n\n" +
-                "Wait\n" +
-                "  - Waits for element visibility\n\n" +
-                "Select\n" +
-                "  - Selects option from dropdown\n\n" +
-                "Screenshot\n" +
-                "  - Captures screenshot\n\n" +
-                "API Call\n" +
-                "  - Makes REST API request\n");
+
+        StringBuilder sb = new StringBuilder();
+        List<KeywordDescriptor> descriptors = keywordRegistry.getAllKeywordDescriptors();
+        for (KeywordDescriptor descriptor : descriptors) {
+            sb.append(descriptor.getName()).append("\n");
+            sb.append("  - ").append(descriptor.getDescription()).append("\n\n");
+        }
+        keywordsArea.setText(sb.toString());
 
         VBox.setVgrow(keywordsArea, javafx.scene.layout.Priority.ALWAYS);
         keywordsBox.getChildren().addAll(label, keywordsArea);
         return keywordsBox;
+    }
+    
+    private VBox createTestDataEditor() {
+        VBox testDataEditor = new VBox(5);
+        testDataEditor.setPadding(new Insets(10));
+
+        Label label = new Label("Test Data");
+        label.setStyle("-fx-font-weight: bold;");
+
+        testDataTable = new TableView<>();
+        testDataTable.setEditable(true);
+
+        ToolBar toolbar = new ToolBar();
+        Button addRowBtn = new Button("Add Row");
+        addRowBtn.setOnAction(e -> {
+            if (currentTestData != null) {
+                java.util.List<String> newRow = new java.util.ArrayList<>();
+                for (int i = 0; i < currentTestData.getHeaders().size(); i++) {
+                    newRow.add("");
+                }
+                currentTestData.getRows().add(newRow);
+                populateTestDataView();
+            }
+        });
+        Button addColBtn = new Button("Add Column");
+        addColBtn.setOnAction(e -> onAddColumn());
+        Button removeRowBtn = new Button("Remove Row");
+        removeRowBtn.setOnAction(e -> {
+            if (currentTestData != null) {
+                int selectedIndex = testDataTable.getSelectionModel().getSelectedIndex();
+                if (selectedIndex >= 0) {
+                    currentTestData.getRows().remove(selectedIndex);
+                    populateTestDataView();
+                }
+            }
+        });
+        Button removeColBtn = new Button("Remove Column");
+        removeColBtn.setOnAction(e -> {
+            if (currentTestData != null) {
+                int selectedIndex = testDataTable.getSelectionModel().getSelectedIndex();
+                if (selectedIndex >= 0) {
+                    currentTestData.getHeaders().remove(selectedIndex);
+                     for (java.util.List<String> row : currentTestData.getRows()) {
+                        row.remove(selectedIndex);
+                    }
+                    populateTestDataView();
+                }
+            }
+        });
+        toolbar.getItems().addAll(addRowBtn, addColBtn, new Separator(), removeRowBtn, removeColBtn);
+
+        VBox.setVgrow(testDataTable, javafx.scene.layout.Priority.ALWAYS);
+        testDataEditor.getChildren().addAll(label, toolbar, testDataTable);
+
+        return testDataEditor;
+    }
+    
+    private void loadTestData() {
+        if (currentFile == null) {
+            clearTestData();
+            return;
+        }
+
+        String dataFilePath = currentFile.getAbsolutePath().replace(".utstest", ".utdata");
+        File dataFile = new File(dataFilePath);
+
+        if (dataFile.exists()) {
+            try {
+                currentTestData = com.seleniumide.model.TestDataManager.loadFromFile(dataFile);
+                populateTestDataView();
+            } catch (JAXBException e) {
+                logger.error("Failed to load test data file: {}", dataFile.getAbsolutePath(), e);
+                clearTestData();
+            }
+        } else {
+            currentTestData = new com.seleniumide.model.TestData();
+            populateTestDataView();
+        }
+    }
+
+    private void populateTestDataView() {
+        testDataTable.getColumns().clear();
+        testDataTable.getItems().clear();
+
+        if (currentTestData == null) return;
+
+        for (int i = 0; i < currentTestData.getHeaders().size(); i++) {
+            final int colIndex = i;
+            TableColumn<ObservableList<String>, String> column = new TableColumn<>(currentTestData.getHeaders().get(i));
+            column.setCellValueFactory(param ->
+                new javafx.beans.property.SimpleStringProperty(param.getValue().get(colIndex))
+            );
+            testDataTable.getColumns().add(column);
+        }
+
+        for (java.util.List<String> rowData : currentTestData.getRows()) {
+            testDataTable.getItems().add(javafx.collections.FXCollections.observableArrayList(rowData));
+        }
+    }
+    
+    private void clearTestData() {
+        currentTestData = null;
+        if(testDataTable != null) {
+            testDataTable.getColumns().clear();
+            testDataTable.getItems().clear();
+        }
+    }
+    
+    private void onAddColumn() {
+        if (currentTestData == null) return;
+
+        TextInputDialog dialog = new TextInputDialog("NewColumn");
+        dialog.setTitle("Add New Column");
+        dialog.setHeaderText("Enter the name for the new column:");
+        dialog.setContentText("Column Name:");
+
+        dialog.showAndWait().ifPresent(name -> {
+            currentTestData.getHeaders().add(name);
+            populateTestDataView();
+        });
     }
 
     private void onNewTestCase() {
         logger.info("New Test Case clicked");
     }
 
-    private void onSaveTestCase() {
-        logger.info("Save Test Case clicked");
-    }
-
-    private void onActionSelected(String action) {
-        logger.info("Action selected: {}", action);
-    }
-
-    /**
-     * Simple data class for table rows
-     */
-    public static class TestStepRow {
-        private final int step;
-        private final String action;
-        private final String target;
-        private final String value;
-
-        public TestStepRow(int step, String action, String target, String value) {
-            this.step = step;
-            this.action = action;
-            this.target = target;
-            this.value = value;
+    public void onSaveTestCase() {
+        if (currentFile == null) {
+            logger.warn("No file currently open to save");
+            return;
         }
 
-        public int getStep() { return step; }
-        public String getAction() { return action; }
-        public String getTarget() { return target; }
-        public String getValue() { return value; }
+        if (currentFile.getName().endsWith(".utstest") && currentTestCase != null) {
+            try {
+                TestModelManager.saveToFile(currentTestCase, currentFile);
+                logger.info("Saved test case: {}", currentFile.getAbsolutePath());
+                if (currentTestData != null) {
+                    String dataFilePath = currentFile.getAbsolutePath().replace(".utstest", ".utdata");
+                    com.seleniumide.model.TestDataManager.saveToFile(currentTestData, new File(dataFilePath));
+                    logger.info("Saved test data: {}", dataFilePath);
+                }
+            } catch (JAXBException e) {
+                logger.error("Failed to save test case file: {}", currentFile.getAbsolutePath(), e);
+            }
+        } else {
+             try {
+                java.nio.file.Files.writeString(currentFile.toPath(), xmlEditorArea.getText());
+                logger.info("Saved file: {}", currentFile.getAbsolutePath());
+            } catch (IOException e) {
+                 logger.error("Failed to save file: {}", currentFile.getAbsolutePath(), e);
+            }
+        }
     }
 }

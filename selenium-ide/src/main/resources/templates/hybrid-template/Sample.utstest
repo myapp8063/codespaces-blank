@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<testCase guid="e8b42cf0-2651-493f-b2e6-1a586f5e6d47" id="0">
+    <summary>A sample test case.</summary>
+    <steps>
+        <testStep apiId="com.seleniumide.core.Connect" guid="7e7ef405-81b5-46ae-b0e1-7dd045b58684" name="Connect" testItemId="1" title="Connect to Browser">
+            <parameters>
+                <parameter id="browser">
+                    <value class="value" valueClass="string">Chrome</value>
+                </parameter>
+            </parameters>
+        </testStep>
+        <testStep apiId="com.seleniumide.core.Navigate" guid="85885146-1086-49f2-903d-0edce0477460" name="Navigate" testItemId="2" title="Navigate to URL">
+            <parameters>
+                <parameter id="url">
+                    <value class="value" valueClass="string">https://www.google.com</value>
+                </parameter>
+            </parameters>
+            <clauses>
+                <clause name="substeps" testItemId="3">
+                    <steps>
+                        <testStep apiId="com.seleniumide.core.Click" guid="0a693799-ac09-404b-bc46-72b942915807" name="Click" testItemId="6" title="Click Search Button">
+                            <parameters>
+                                <parameter id="locator">
+                                    <elementLocator/>
+                                </parameter>
+                            </parameters>
+                        </testStep>
+                    </steps>
+                </clause>
+            </clauses>
+        </testStep>
+    </steps>
+</testCase>
