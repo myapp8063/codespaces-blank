@@ -22,17 +22,39 @@
          <children>
             <VBox layoutX="32.0" layoutY="14.0" spacing="10.0" AnchorPane.leftAnchor="30.0" AnchorPane.rightAnchor="30.0" AnchorPane.topAnchor="20.0">
                <children>
-                  <Label text="New Connection" />
-                  <ComboBox fx:id="dbTypeCombo" prefWidth="150.0" promptText="Database Type" />
-                  <TextField fx:id="hostField" promptText="Host" />
-                  <TextField fx:id="portField" promptText="Port" />
-                  <TextField fx:id="dbNameField" promptText="Database Name" />
-                  <TextField fx:id="usernameField" promptText="Username" />
-                  <PasswordField fx:id="passwordField" promptText="Password" />
+                  <VBox fx:id="detailsBox" spacing="10.0">
+                  <children>
+                     <Label text="Connection Name" />
+                     <TextField fx:id="connectionNameField" promptText="e.g., My Oracle DB" />
+                     <Label text="Connection Type" />
+                     <ComboBox fx:id="connectionTypeCombo" prefWidth="150.0" promptText="Select Type" />
+                     <VBox fx:id="dbFieldsBox" spacing="10.0">
+                        <children>
+                           <ComboBox fx:id="dbTypeCombo" prefWidth="150.0" promptText="Database Type" />
+                           <TextField fx:id="hostField" promptText="Host" />
+                           <TextField fx:id="portField" promptText="Port" />
+                           <TextField fx:id="dbNameField" promptText="Database Name" />
+                           <TextField fx:id="usernameField" promptText="Username" />
+                           <PasswordField fx:id="passwordField" promptText="Password" />
+                        </children>
+                     </VBox>
+                     <VBox fx:id="csvFieldsBox" managed="false" spacing="10.0" visible="false">
+                        <children>
+                           <Label text="File Path" />
+                           <HBox spacing="5.0">
+                              <children>
+                                 <TextField fx:id="filePathField" promptText="C:\path\to\your\file.csv" HBox.hgrow="ALWAYS" />
+                                 <Button fx:id="browseButton" text="Browse..." />
+                              </children>
+                           </HBox>
+                        </children>
+                     </VBox>
+                  </children>
+               </VBox>
                   <HBox spacing="10.0">
                      <children>
                         <Button fx:id="testButton" onAction="#onTestConnection" text="Test Connection" />
-                        <Button fx:id="saveButton" onAction="#onSaveConnection" text="Save Connection" />
+                        <Button fx:id="saveButton" onAction="#onSaveConnection" text="Save" />
                      </children>
                   </HBox>
                </children>

@@ -1,5 +1,10 @@
 com\unifiedteststudio\integrations\ConfigurableIntegration.class
 com\unifiedteststudio\integrations\UnifiedTestStudioIntegration.class
-com\unifiedteststudio\integrations\IntegrationsManager.class
+com\unifiedteststudio\integrations\UnifiedSettingsManager.class
+com\unifiedteststudio\integrations\providers\JiraIntegration.class
+com\unifiedteststudio\integrations\CliExecutor.class
+com\unifiedteststudio\integrations\spi\ITestRunner.class
 com\unifiedteststudio\integrations\IntegrationStatus.class
 com\unifiedteststudio\integrations\IntegrationType.class
+com\unifiedteststudio\integrations\IntegrationsManager.class
+com\unifiedteststudio\integrations\providers\BrowserStackIntegration.class

@@ -1,5 +1,10 @@
 D:\Projects\mySeleniumIDE\codespaces-blank\integrations-manager\src\main\java\com\unifiedteststudio\integrations\IntegrationStatus.java
+D:\Projects\mySeleniumIDE\codespaces-blank\integrations-manager\src\main\java\com\unifiedteststudio\integrations\UnifiedSettingsManager.java
+D:\Projects\mySeleniumIDE\codespaces-blank\integrations-manager\src\main\java\com\unifiedteststudio\integrations\providers\BrowserStackIntegration.java
+D:\Projects\mySeleniumIDE\codespaces-blank\integrations-manager\src\main\java\com\unifiedteststudio\integrations\spi\ITestRunner.java
 D:\Projects\mySeleniumIDE\codespaces-blank\integrations-manager\src\main\java\com\unifiedteststudio\integrations\ConfigurableIntegration.java
 D:\Projects\mySeleniumIDE\codespaces-blank\integrations-manager\src\main\java\com\unifiedteststudio\integrations\IntegrationType.java
 D:\Projects\mySeleniumIDE\codespaces-blank\integrations-manager\src\main\java\com\unifiedteststudio\integrations\IntegrationsManager.java
 D:\Projects\mySeleniumIDE\codespaces-blank\integrations-manager\src\main\java\com\unifiedteststudio\integrations\UnifiedTestStudioIntegration.java
+D:\Projects\mySeleniumIDE\codespaces-blank\integrations-manager\src\main\java\com\unifiedteststudio\integrations\CliExecutor.java
+D:\Projects\mySeleniumIDE\codespaces-blank\integrations-manager\src\main\java\com\unifiedteststudio\integrations\providers\JiraIntegration.java

@@ -1,6 +1,5 @@
 package com.unifiedide.launcher;
 
-import com.apitestingide.App;
 import com.seleniumide.SeleniumIDEApplication;
 import javafx.application.Application;
 import javafx.stage.Stage;
@@ -26,11 +25,11 @@ public class UnifiedTestStudio extends Application {
                         break;
                     case "API_TESTING":
                         System.out.println("Launching API Testing Perspective...");
-                        new App().start(ideStage);
+                        new com.apitestingide.App().start(ideStage);
                         break;
                     case "ETL_TESTING":
                         System.out.println("Launching ETL Testing Perspective...");
-                        new com.yourcompany.etlide.App().start(ideStage);
+                        new com.unifiedteststudio.etltestingide.App().start(ideStage);
                         break;
                     case "DATA_MIGRATION_TESTING":
                         System.out.println("Launching Data Migration Testing Perspective...");

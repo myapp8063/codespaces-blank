@@ -1,5 +1,7 @@
 package com.apitestingide.model;
 
+import java.util.List;
+
 public class ApiRequest {
     private String name;
     private String method;
@@ -11,12 +13,30 @@ public class ApiRequest {
     private String basicAuthUsername;
     private String basicAuthPassword;
     private String bearerToken;
+    private List<HeaderParameter> headers;
+    private String testCaseScript;
 
     public ApiRequest(String name, String method, String url, String body) {
         this.name = name;
         this.method = method;
         this.url = url;
         this.body = body;
+    }
+
+    public List<HeaderParameter> getHeaders() {
+        return headers;
+    }
+
+    public void setHeaders(List<HeaderParameter> headers) {
+        this.headers = headers;
+    }
+
+    public String getTestCaseScript() {
+        return testCaseScript;
+    }
+
+    public void setTestCaseScript(String testCaseScript) {
+        this.testCaseScript = testCaseScript;
     }
 
     public String getName() {

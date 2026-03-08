@@ -11,6 +11,8 @@
 <?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TableColumn?>
 <?import org.fxmisc.richtext.CodeArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.TreeView?>
@@ -52,6 +54,7 @@
                 <HBox spacing="5.0">
                    <children>
                       <Button mnemonicParsing="false" onAction="#onNewCollectionClick" text="New Collection" />
+                      <Button mnemonicParsing="false" onAction="#onNewRequestClick" text="New Request" />
                    </children>
                    <padding>
                       <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
@@ -60,93 +63,142 @@
                 <TreeView fx:id="collectionsTreeView" prefHeight="552.0" prefWidth="195.0" VBox.vgrow="ALWAYS" />
              </children>
           </VBox>
-          <VBox prefHeight="200.0" prefWidth="100.0">
-             <children>
-                <HBox alignment="CENTER_LEFT" spacing="5.0">
-                   <children>
-                      <ComboBox fx:id="methodComboBox" prefWidth="100.0" promptText="GET" />
-                      <TextField fx:id="urlTextField" HBox.hgrow="ALWAYS" promptText="Enter request URL" />
-                      <Button fx:id="sendButton" mnemonicParsing="false" onAction="#onSendButtonClick" text="Send" />
-                      <Button mnemonicParsing="false" onAction="#onSaveRequestClick" text="Save" />
-                   </children>
-                   <padding>
-                      <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
-                   </padding>
-                </HBox>
-                <SplitPane dividerPositions="0.5" orientation="VERTICAL" prefHeight="200.0" prefWidth="160.0" VBox.vgrow="ALWAYS">
-                  <items>
-                    <TabPane prefHeight="200.0" prefWidth="200.0" tabClosingPolicy="UNAVAILABLE">
-                      <tabs>
-                        <Tab text="Params" />
-                        <Tab text="Authorization">
-                          <content>
-                             <VBox spacing="10.0">
-                                <children>
-                                   <ComboBox fx:id="authTypeComboBox" prefWidth="150.0" promptText="No Auth" />
-                                   <GridPane fx:id="basicAuthGrid" hgap="5.0" vgap="5.0">
-                                      <columnConstraints>
-                                         <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-                                         <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-                                      </columnConstraints>
-                                      <rowConstraints>
-                                         <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-                                         <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-                                      </rowConstraints>
-                                      <children>
-                                         <Label text="Username" />
-                                         <Label text="Password" GridPane.rowIndex="1" />
-                                         <TextField fx:id="basicAuthUsernameField" GridPane.columnIndex="1" />
-                                         <PasswordField fx:id="basicAuthPasswordField" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                                      </children>
-                                   </GridPane>
-                                   <GridPane fx:id="bearerTokenGrid" layoutX="20.0" layoutY="50.0">
-                                      <columnConstraints>
-                                         <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-                                         <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-                                      </columnConstraints>
-                                      <rowConstraints>
-                                         <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-                                      </rowConstraints>
-                                      <children>
-                                         <Label text="Token" />
-                                         <TextField fx:id="bearerTokenField" GridPane.columnIndex="1" />
-                                      </children>
-                                   </GridPane>
-                                </children>
-                                <padding>
-                                   <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
-                                </padding>
-                             </VBox>
-                          </content>
-                        </Tab>
-                        <Tab text="Headers" />
-                        <Tab text="Body">
-                            <content>
-                                <CodeArea fx:id="requestBodyCodeArea" prefHeight="200.0" prefWidth="200.0" />
-                            </content>
-                        </Tab>
-                        <Tab text="Tests">
-                           <content>
-                              <CodeArea fx:id="testScriptCodeArea" prefHeight="200.0" prefWidth="200.0" />
-                           </content>
-                        </Tab>
-                        </tabs>
-                        </TabPane>
-                        <TabPane prefHeight="200.0" prefWidth="200.0" tabClosingPolicy="UNAVAILABLE">
+            <SplitPane dividerPositions="0.7" orientation="VERTICAL">
+                <items>
+                    <TabPane tabClosingPolicy="UNAVAILABLE">
                         <tabs>
-                        <Tab text="Response">
-                           <content>
-                              <CodeArea fx:id="responseBodyCodeArea" prefHeight="200.0" prefWidth="200.0" />
-                           </content>
-                        </Tab>
-                        <Tab text="Headers" />
-                        <Tab text="Cookies" />
-                      </tabs>
+                            <Tab text="Request Builder">
+                                <content>
+                                    <VBox prefHeight="200.0" prefWidth="100.0">
+                                        <children>
+                                            <HBox alignment="CENTER_LEFT" spacing="5.0">
+                                                <children>
+                                                    <ComboBox fx:id="methodComboBox" prefWidth="100.0" promptText="GET" />
+                                                    <TextField fx:id="urlTextField" HBox.hgrow="ALWAYS" promptText="Enter request URL" />
+                                                    <Button fx:id="sendButton" mnemonicParsing="false" onAction="#onSendButtonClick" text="Send" />
+                                                    <Button mnemonicParsing="false" onAction="#onSaveRequestClick" text="Save" />
+                                                    <Button fx:id="generateCodeButton" mnemonicParsing="false" onAction="#onGenerateCodeClick" text="Generate Code" />
+                                                </children>
+                                                <padding>
+                                                    <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+                                                </padding>
+                                            </HBox>
+                                            <SplitPane dividerPositions="0.5" orientation="VERTICAL" prefHeight="200.0" prefWidth="160.0" VBox.vgrow="ALWAYS">
+                                                <items>
+                                                    <TabPane prefHeight="200.0" prefWidth="200.0" tabClosingPolicy="UNAVAILABLE">
+                                                        <tabs>
+                                                            <Tab text="Params" />
+                                                            <Tab text="Authorization">
+                                                                <content>
+                                                                    <VBox spacing="10.0">
+                                                                        <children>
+                                                                            <ComboBox fx:id="authTypeComboBox" prefWidth="150.0" promptText="No Auth" />
+                                                                            <GridPane fx:id="basicAuthGrid" hgap="5.0" vgap="5.0">
+                                                                                <columnConstraints>
+                                                                                    <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                                                                                    <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                                                                                </columnConstraints>
+                                                                                <rowConstraints>
+                                                                                    <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+                                                                                    <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+                                                                                </rowConstraints>
+                                                                                <children>
+                                                                                    <Label text="Username" />
+                                                                                    <Label text="Password" GridPane.rowIndex="1" />
+                                                                                    <TextField fx:id="basicAuthUsernameField" GridPane.columnIndex="1" />
+                                                                                    <PasswordField fx:id="basicAuthPasswordField" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                                                                </children>
+                                                                            </GridPane>
+                                                                            <GridPane fx:id="bearerTokenGrid" layoutX="20.0" layoutY="50.0">
+                                                                                <columnConstraints>
+                                                                                    <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                                                                                    <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                                                                                </columnConstraints>
+                                                                                <rowConstraints>
+                                                                                    <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+                                                                                </rowConstraints>
+                                                                                <children>
+                                                                                    <Label text="Token" />
+                                                                                    <TextField fx:id="bearerTokenField" GridPane.columnIndex="1" />
+                                                                                </children>
+                                                                            </GridPane>
+                                                                        </children>
+                                                                        <padding>
+                                                                            <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
+                                                                        </padding>
+                                                                    </VBox>
+                                                                </content>
+                                                            </Tab>
+                                                            <Tab text="Headers">
+                                                                <content>
+                                                                    <VBox spacing="5.0">
+                                                                        <children>
+                                                                            <TableView fx:id="headersTableView" prefHeight="200.0" prefWidth="200.0" VBox.vgrow="ALWAYS">
+                                                                                <columns>
+                                                                                    <TableColumn fx:id="headerColumn" prefWidth="150.0" text="Header" />
+                                                                                    <TableColumn fx:id="valueColumn" prefWidth="250.0" text="Value" />
+                                                                                </columns>
+                                                                            </TableView>
+                                                                            <HBox spacing="5.0">
+                                                                                <children>
+                                                                                    <Button mnemonicParsing="false" onAction="#onAddHeaderClick" text="Add" />
+                                                                                    <Button mnemonicParsing="false" onAction="#onRemoveHeaderClick" text="Remove" />
+                                                                                </children>
+                                                                            </HBox>
+                                                                        </children>
+                                                                        <padding>
+                                                                            <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+                                                                        </padding>
+                                                                    </VBox>
+                                                                </content>
+                                                            </Tab>
+                                                            <Tab text="Body">
+                                                                <content>
+                                                                    <CodeArea fx:id="requestBodyCodeArea" prefHeight="200.0" prefWidth="200.0" />
+                                                                </content>
+                                                            </Tab>
+                                                            <Tab text="Tests">
+                                                                <content>
+                                                                    <CodeArea fx:id="testScriptCodeArea" prefHeight="200.0" prefWidth="200.0" />
+                                                                </content>
+                                                            </Tab>
+                                                        </tabs>
+                                                    </TabPane>
+                                                    <TabPane prefHeight="200.0" prefWidth="200.0" tabClosingPolicy="UNAVAILABLE">
+                                                        <tabs>
+                                                            <Tab text="Response">
+                                                                <content>
+                                                                    <CodeArea fx:id="responseBodyCodeArea" prefHeight="200.0" prefWidth="200.0" />
+                                                                </content>
+                                                            </Tab>
+                                                            <Tab text="Headers" />
+                                                            <Tab text="Cookies" />
+                                                        </tabs>
+                                                    </TabPane>
+                                                </items>
+                                            </SplitPane>
+                                        </children>
+                                    </VBox>
+                                </content>
+                            </Tab>
+                            <Tab text="Test Case">
+                                <content>
+                                    <VBox spacing="5.0">
+                                        <children>
+                                            <Button fx:id="runTestButton" mnemonicParsing="false" onAction="#onRunTestClick" text="Run Test" />
+                                            <CodeArea fx:id="testCaseCodeArea" prefHeight="200.0" prefWidth="200.0" VBox.vgrow="ALWAYS" />
+                                        </children>
+                                        <padding>
+                                            <Insets bottom="5.0" left="5.0" right="5.0" top="5.0" />
+                                        </padding>
+                                    </VBox>
+                                </content>
+                            </Tab>
+                        </tabs>
                     </TabPane>
-                  </items>
-                </SplitPane>
-             </children>
-          </VBox>
+                    <CodeArea fx:id="consoleArea" prefHeight="200.0" prefWidth="200.0" />
+                </items>
+            </SplitPane>
         </items>
       </SplitPane>
    </center>

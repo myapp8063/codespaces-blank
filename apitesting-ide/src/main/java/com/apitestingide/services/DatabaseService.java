@@ -14,10 +14,16 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.apitestingide.model.HeaderParameter;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 public class DatabaseService {
 
     private static final Logger logger = LoggerFactory.getLogger(DatabaseService.class);
     private static final String DB_URL = "jdbc:sqlite:apitestingide.db";
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public DatabaseService() {
         initDatabase();
@@ -47,10 +53,28 @@ public class DatabaseService {
 
             stmt.execute(createCollectionsTable);
             stmt.execute(createRequestsTable);
+            
+            updateSchema(conn);
+
             logger.info("Database initialized successfully.");
 
         } catch (SQLException e) {
             logger.error("Error initializing database", e);
+        }
+    }
+
+    private void updateSchema(Connection conn) throws SQLException {
+        try (Statement stmt = conn.createStatement()) {
+            ResultSet rs = conn.getMetaData().getColumns(null, null, "requests", "headers");
+            if (!rs.next()) {
+                stmt.execute("ALTER TABLE requests ADD COLUMN headers TEXT;");
+            }
+            rs.close();
+            rs = conn.getMetaData().getColumns(null, null, "requests", "test_case_script");
+            if (!rs.next()) {
+                stmt.execute("ALTER TABLE requests ADD COLUMN test_case_script TEXT;");
+            }
+            rs.close();
         }
     }
 
@@ -73,7 +97,7 @@ public class DatabaseService {
     }
 
     public void saveApiRequest(ApiRequest request, int collectionId) {
-        String sql = "INSERT INTO requests(collection_id, name, method, url, body, test_script, auth_type, basic_auth_username, basic_auth_password, bearer_token) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO requests(collection_id, name, method, url, body, test_script, auth_type, basic_auth_username, basic_auth_password, bearer_token, headers, test_case_script) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = DriverManager.getConnection(DB_URL);
              PreparedStatement pstmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             pstmt.setInt(1, collectionId);
@@ -86,6 +110,11 @@ public class DatabaseService {
             pstmt.setString(8, request.getBasicAuthUsername());
             pstmt.setString(9, request.getBasicAuthPassword());
             pstmt.setString(10, request.getBearerToken());
+
+            String headersJson = objectMapper.writeValueAsString(request.getHeaders());
+            pstmt.setString(11, headersJson);
+            pstmt.setString(12, request.getTestCaseScript());
+            
             pstmt.executeUpdate();
 
             try (ResultSet generatedKeys = pstmt.getGeneratedKeys()) {
@@ -94,8 +123,34 @@ public class DatabaseService {
                 }
             }
             logger.info("Saved new request: {}", request.getName());
-        } catch (SQLException e) {
+        } catch (SQLException | JsonProcessingException e) {
             logger.error("Error saving request: {}", request.getName(), e);
+        }
+    }
+
+    public void updateApiRequest(ApiRequest request) {
+        String sql = "UPDATE requests SET name = ?, method = ?, url = ?, body = ?, test_script = ?, auth_type = ?, basic_auth_username = ?, basic_auth_password = ?, bearer_token = ?, headers = ?, test_case_script = ? WHERE id = ?";
+        try (Connection conn = DriverManager.getConnection(DB_URL);
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, request.getName());
+            pstmt.setString(2, request.getMethod());
+            pstmt.setString(3, request.getUrl());
+            pstmt.setString(4, request.getBody());
+            pstmt.setString(5, request.getTestScript());
+            pstmt.setString(6, request.getAuthType());
+            pstmt.setString(7, request.getBasicAuthUsername());
+            pstmt.setString(8, request.getBasicAuthPassword());
+            pstmt.setString(9, request.getBearerToken());
+
+            String headersJson = objectMapper.writeValueAsString(request.getHeaders());
+            pstmt.setString(10, headersJson);
+            pstmt.setString(11, request.getTestCaseScript());
+            pstmt.setInt(12, request.getId());
+            
+            pstmt.executeUpdate();
+            logger.info("Updated request: {}", request.getName());
+        } catch (SQLException | JsonProcessingException e) {
+            logger.error("Error updating request: {}", request.getName(), e);
         }
     }
 
@@ -112,7 +167,7 @@ public class DatabaseService {
                 Collection collection = new Collection(collectionName);
                 collection.setId(collectionId);
                 
-                String sqlRequests = "SELECT id, name, method, url, body, test_script, auth_type, basic_auth_username, basic_auth_password, bearer_token FROM requests WHERE collection_id = ?";
+                String sqlRequests = "SELECT * FROM requests WHERE collection_id = ?";
                 try (PreparedStatement pstmtRequests = conn.prepareStatement(sqlRequests)) {
                     pstmtRequests.setInt(1, collectionId);
                     ResultSet rsRequests = pstmtRequests.executeQuery();
@@ -129,13 +184,21 @@ public class DatabaseService {
                         request.setBasicAuthUsername(rsRequests.getString("basic_auth_username"));
                         request.setBasicAuthPassword(rsRequests.getString("basic_auth_password"));
                         request.setBearerToken(rsRequests.getString("bearer_token"));
+                        request.setTestCaseScript(rsRequests.getString("test_case_script"));
+
+                        String headersJson = rsRequests.getString("headers");
+                        if (headersJson != null && !headersJson.isEmpty()) {
+                            List<HeaderParameter> headers = objectMapper.readValue(headersJson, new TypeReference<List<HeaderParameter>>(){});
+                            request.setHeaders(headers);
+                        }
+
                         collection.addRequest(request);
                     }
                 }
                 collections.add(collection);
             }
             logger.info("Loaded {} collections from database.", collections.size());
-        } catch (SQLException e) {
+        } catch (SQLException | JsonProcessingException e) {
             logger.error("Error loading collections from database", e);
         }
         return collections;

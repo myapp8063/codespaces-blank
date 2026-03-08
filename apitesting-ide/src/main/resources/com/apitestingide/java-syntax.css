@@ -1,0 +1,29 @@
+.keyword {
+    -fx-fill: #8F00FF; /* purple */
+    -fx-font-weight: bold;
+}
+.paren {
+    -fx-fill: #000000;
+    -fx-font-weight: bold;
+}
+.brace {
+    -fx-fill: #000000;
+    -fx-font-weight: bold;
+}
+.bracket {
+    -fx-fill: #000000;
+    -fx-font-weight: bold;
+}
+.semicolon {
+    -fx-fill: #000000;
+    -fx-font-weight: bold;
+}
+.string {
+    -fx-fill: #2A00FF; /* blue */
+}
+.comment {
+    -fx-fill: #3F7F5F; /* green */
+}
+.annotation {
+    -fx-fill: #646464; /* dark gray */
+}

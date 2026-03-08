@@ -1,7 +1,15 @@
 com\apitestingide\App.class
-com\apitestingide\model\ApiRequest.class
 com\apitestingide\services\DatabaseService.class
+com\apitestingide\util\InMemoryJavaCompiler.class
+com\apitestingide\util\JavaSyntaxHighlighter.class
 com\apitestingide\MainViewController.class
+com\apitestingide\util\JavaSourceFromString.class
+com\apitestingide\DynamicClassLoader.class
+com\apitestingide\services\DatabaseService$1.class
 com\apitestingide\model\Collection.class
 com\apitestingide\runners\TestScriptRunner.class
+com\apitestingide\model\ApiRequest.class
+com\apitestingide\util\InMemoryFileManager$1.class
+com\apitestingide\model\HeaderParameter.class
+com\apitestingide\util\InMemoryFileManager.class
 com\apitestingide\util\JsonSyntaxHighlighter.class

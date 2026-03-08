@@ -19,6 +19,7 @@ public class App extends Application {
         Parent root = FXMLLoader.load(Objects.requireNonNull(getClass().getResource("MainView.fxml")));
         Scene scene = new Scene(root);
         scene.getStylesheets().add(Objects.requireNonNull(App.class.getResource("/com/apitestingide/json-highlighting.css")).toExternalForm());
+        scene.getStylesheets().add(Objects.requireNonNull(App.class.getResource("/com/apitestingide/java-syntax.css")).toExternalForm());
         stage.setScene(scene);
         stage.setTitle("API Testing IDE");
         stage.show();
