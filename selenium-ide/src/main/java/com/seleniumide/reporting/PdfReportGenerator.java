@@ -15,10 +15,8 @@ import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 
@@ -31,9 +29,8 @@ public class PdfReportGenerator {
     private final float startX = 50;
     private final float startY = 750;
     private final float pageBottomMargin = 50;
-    private final float pageWidth = PDRectangle.A4.getWidth();
 
-    public void generate(File outputFile, TestExecutionReport report) {
+    public boolean generate(File outputFile, TestExecutionReport report) {
         try (PDDocument doc = new PDDocument()) {
             this.document = doc;
 
@@ -49,9 +46,11 @@ public class PdfReportGenerator {
             contentStream.close();
             document.save(outputFile);
             logger.info("PDF report generated successfully at: {}", outputFile.getAbsolutePath());
+            return true;
 
         } catch (IOException e) {
             logger.error("Failed to generate PDF report", e);
+            return false;
         }
     }
 
@@ -135,12 +134,7 @@ public class PdfReportGenerator {
 
     private void drawTable(String[][] data, float[] colWidths) throws IOException {
         final int rows = data.length;
-        final int cols = data[0].length;
         final float rowHeight = 20f;
-        float tableWidth = 0;
-        for (float w : colWidths) {
-            tableWidth += w;
-        }
 
         // Draw header
         contentStream.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD), 10);
@@ -173,6 +167,11 @@ public class PdfReportGenerator {
     }
 
     private void drawCell(String text, float x, float y, float width, float height, Color bgColor) throws IOException {
+        // Ensure text is not null to prevent NullPointerException
+        if (text == null) {
+            text = "";
+        }
+
         contentStream.setNonStrokingColor(bgColor);
         contentStream.addRect(x, y, width, height);
         contentStream.fill();
@@ -180,11 +179,13 @@ public class PdfReportGenerator {
         contentStream.setNonStrokingColor(Color.BLACK);
         contentStream.beginText();
         contentStream.newLineAtOffset(x + 5, y + height / 2 - 3);
+
         // Simple text wrapping (basic)
         if (text.length() > (width / 4)) {
-            text = text.substring(0, (int)(width/4) - 3) + "...";
+            text = text.substring(0, (int)(width / 4) - 3) + "...";
         }
-        contentStream.showText(text != null ? text : "");
+
+        contentStream.showText(text);
         contentStream.endText();
     }
     

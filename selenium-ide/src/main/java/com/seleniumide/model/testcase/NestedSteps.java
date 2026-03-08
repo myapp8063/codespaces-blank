@@ -8,6 +8,15 @@ public class NestedSteps {
 
     private List<TestStep> steps = new ArrayList<>();
 
+    public NestedSteps() {}
+
+    public NestedSteps(NestedSteps other) {
+        this.steps = new ArrayList<>();
+        for (TestStep step : other.steps) {
+            this.steps.add(new TestStep(step));
+        }
+    }
+
     @XmlElement(name = "testStep")
     public List<TestStep> getSteps() {
         return steps;

@@ -8,12 +8,20 @@ public class KeywordDescriptor {
     private final String name;
     private final String description;
     private final List<ParameterDescriptor> parameters;
+    private final boolean isElementBased;
+    private final KeywordType type;
 
-    public KeywordDescriptor(String apiId, String name, String description, List<ParameterDescriptor> parameters) {
+    public KeywordDescriptor(String apiId, String name, String description, List<ParameterDescriptor> parameters, boolean isElementBased, KeywordType type) {
         this.apiId = apiId;
         this.name = name;
         this.description = description;
         this.parameters = parameters;
+        this.isElementBased = isElementBased;
+        this.type = type;
+    }
+
+    public KeywordType getType() {
+        return type;
     }
 
     public String getApiId() {
@@ -30,5 +38,9 @@ public class KeywordDescriptor {
 
     public List<ParameterDescriptor> getParameters() {
         return parameters;
+    }
+
+    public boolean isElementBased() {
+        return isElementBased;
     }
 }

@@ -39,4 +39,9 @@ public class PageObject {
     public void setUrl(String url) {
         this.url = url;
     }
+
+    @XmlTransient
+    public void setClassName(String className) {
+        this.setPageName(className);
+    }
 }

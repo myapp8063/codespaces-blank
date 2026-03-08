@@ -1,6 +1,7 @@
 package com.seleniumide.keyword;
 
 import com.seleniumide.model.testcase.TestStep;
+import com.seleniumide.runner.TestContext;
 import io.github.bonigarcia.wdm.WebDriverManager;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -9,7 +10,12 @@ import org.openqa.selenium.firefox.FirefoxDriver;
 public class ConnectKeyword implements Keyword {
 
     @Override
-    public void execute(WebDriver driver, TestStep step) {
+    public void execute(TestContext context, TestStep step) {
+        // If a driver already exists, do nothing.
+        if (context.getDriver() != null) {
+            return;
+        }
+        
         String browser = "Chrome"; // default
         if (step.getParameters() != null) {
             for (com.seleniumide.model.testcase.Parameter param : step.getParameters()) {
@@ -20,6 +26,7 @@ public class ConnectKeyword implements Keyword {
             }
         }
 
+        WebDriver driver;
         if ("Firefox".equalsIgnoreCase(browser)) {
             WebDriverManager.firefoxdriver().setup();
             driver = new FirefoxDriver();
@@ -27,5 +34,6 @@ public class ConnectKeyword implements Keyword {
             WebDriverManager.chromedriver().setup();
             driver = new ChromeDriver();
         }
+        context.setDriver(driver);
     }
 }

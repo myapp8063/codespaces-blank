@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.yourcompany.etlide.controllers.SchemaBrowserController">
+
+    <left>
+        <TreeView fx:id="dbTree" prefWidth="300"/>
+    </left>
+
+    <center>
+        <TableView fx:id="detailsTable">
+            <columns>
+                <TableColumn fx:id="colKey" text="Field"/>
+                <TableColumn fx:id="colValue" text="Value"/>
+            </columns>
+        </TableView>
+    </center>
+
+</BorderPane>

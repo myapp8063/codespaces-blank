@@ -15,10 +15,16 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListCell;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.cell.CheckBoxListCell;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.TransferMode;
+import javafx.util.StringConverter;
 import javafx.scene.control.Separator;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.TableColumn;
@@ -30,10 +36,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.io.FileReader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Properties;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -52,7 +57,7 @@ public class TestExecutionPanel extends VBox {
     private Label failedLabel;
     private Label timeLabel;
     private TableView<ExecutionResultRow> resultsTable;
-    private ListView<String> testListView;
+    private ListView<CheckableItem> testListView;
     private final KeywordRegistry keywordRegistry;
     private TestExecutionReport lastReport;
     private Button exportButton;
@@ -196,7 +201,7 @@ public class TestExecutionPanel extends VBox {
         messageCol.setPrefWidth(200);
         messageCol.setCellValueFactory(e -> new javafx.beans.property.SimpleStringProperty(e.getValue().getMessage()));
 
-        table.getColumns().addAll(testCol, statusCol, timeCol, browserCol, messageCol);
+        table.getColumns().addAll(Arrays.asList(testCol, statusCol, timeCol, browserCol, messageCol));
 
         // Right-click context menu
         ContextMenu contextMenu = new ContextMenu();
@@ -212,47 +217,56 @@ public class TestExecutionPanel extends VBox {
         return table;
     }
 
-    private ListView<String> createTestListView() {
-        ListView<String> lv = new ListView<>();
+    private ListView<CheckableItem> createTestListView() {
+        ListView<CheckableItem> lv = new ListView<>();
         lv.setPrefHeight(150);
 
-        // Enable drag and drop reordering
         lv.setCellFactory(param -> {
-            ListCell<String> cell = new ListCell<>() {
+            CheckBoxListCell<CheckableItem> cell = new CheckBoxListCell<>(item -> item.onProperty(), new StringConverter<CheckableItem>() {
                 @Override
-                protected void updateItem(String item, boolean empty) {
-                    super.updateItem(item, empty);
-                    setText(empty ? null : item);
+                public String toString(CheckableItem item) {
+                    return item.getText();
                 }
-            };
+
+                @Override
+                public CheckableItem fromString(String string) {
+                    return null;
+                }
+            });
 
             cell.setOnDragDetected(event -> {
-                if (cell.isEmpty()) return;
-                javafx.scene.input.Dragboard db = cell.startDragAndDrop(javafx.scene.input.TransferMode.MOVE);
-                javafx.scene.input.ClipboardContent cc = new javafx.scene.input.ClipboardContent();
-                cc.putString(cell.getItem());
+                if (cell.isEmpty()) {
+                    return;
+                }
+                Dragboard db = cell.startDragAndDrop(TransferMode.MOVE);
+                ClipboardContent cc = new ClipboardContent();
+                cc.putString(cell.getItem().getText());
                 db.setContent(cc);
                 event.consume();
             });
 
             cell.setOnDragOver(event -> {
                 if (event.getGestureSource() != cell && event.getDragboard().hasString()) {
-                    event.acceptTransferModes(javafx.scene.input.TransferMode.MOVE);
+                    event.acceptTransferModes(TransferMode.MOVE);
                 }
                 event.consume();
             });
 
             cell.setOnDragDropped(event -> {
-                javafx.scene.input.Dragboard db = event.getDragboard();
+                Dragboard db = event.getDragboard();
                 boolean success = false;
                 if (db.hasString()) {
-                    String dragged = db.getString();
-                    int draggedIdx = lv.getItems().indexOf(dragged);
-                    int thisIdx = cell.getIndex();
-                    if (draggedIdx >= 0) {
+                    String draggedText = db.getString();
+                    CheckableItem draggedItem = lv.getItems().stream().filter(item -> item.getText().equals(draggedText)).findFirst().orElse(null);
+                    if (draggedItem != null) {
+                        int draggedIdx = lv.getItems().indexOf(draggedItem);
+                        int thisIdx = cell.getIndex();
+
                         lv.getItems().remove(draggedIdx);
-                        if (thisIdx > draggedIdx) thisIdx--;
-                        lv.getItems().add(thisIdx, dragged);
+                        if (thisIdx > draggedIdx) {
+                            thisIdx--;
+                        }
+                        lv.getItems().add(thisIdx, draggedItem);
                         success = true;
                     }
                 }
@@ -262,14 +276,35 @@ public class TestExecutionPanel extends VBox {
 
             return cell;
         });
-
         return lv;
     }
 
     private void onRunTests() {
         logger.info("Run Tests clicked");
-        java.util.List<String> tests = new java.util.ArrayList<>(testListView.getItems());
-        runTestsSequentially(tests);
+        List<String> selectedTests = testListView.getItems().stream()
+                .filter(CheckableItem::isOn)
+                .map(CheckableItem::getText)
+                .collect(Collectors.toList());
+
+        if (selectedTests.isEmpty()) {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("No Tests Selected");
+            alert.setHeaderText(null);
+            alert.setContentText("Please select at least one test case to run.");
+            alert.showAndWait();
+            return;
+        }
+
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmation.setTitle("Confirm Test Run");
+        confirmation.setHeaderText("Are you sure you want to run the selected tests?");
+        confirmation.setContentText(String.join("\n", selectedTests));
+
+        confirmation.showAndWait().ifPresent(response -> {
+            if (response == ButtonType.OK) {
+                runTestsSequentially(selectedTests);
+            }
+        });
     }
 
     public void runSingleTest(String testName) {
@@ -277,10 +312,18 @@ public class TestExecutionPanel extends VBox {
         single.add(testName);
         runTestsSequentially(single);
     }
-    
+
+    public void setTestFiles(List<File> testFiles) {
+        testListView.getItems().clear();
+        for (File testFile : testFiles) {
+            CheckableItem item = new CheckableItem(testFile.getAbsolutePath());
+            testListView.getItems().add(item);
+        }
+    }
+
     public void addTestToList(String testFilePath) {
-        if (testFilePath != null && !testListView.getItems().contains(testFilePath)) {
-            testListView.getItems().add(testFilePath);
+        if (testFilePath != null && testListView.getItems().stream().noneMatch(item -> item.getText().equals(testFilePath))) {
+            testListView.getItems().add(new CheckableItem(testFilePath));
         }
     }
 
@@ -313,11 +356,9 @@ public class TestExecutionPanel extends VBox {
 
                 javafx.application.Platform.runLater(() -> statusLabel.setText("Status: Running..."));
                 TestExecutor executor = new TestExecutor(keywordRegistry);
-                Properties config = loadTestConfig(new File(testFilePaths.get(0)));
-
                 final TestExecutionReport[] finalReport = {null};
                 
-                TestRunner runner = new TestRunner(testCasesToRun, executor, config, report -> {
+                TestRunner runner = new TestRunner(testCasesToRun, executor, report -> {
                     finalReport[0] = report;
                 }, logConsumer);
 
@@ -382,40 +423,6 @@ public class TestExecutionPanel extends VBox {
         }
     }
 
-    private File findProjectRootForTests(java.util.List<String> tests) {
-        if (tests.isEmpty()) return null;
-        File testFile = new File(tests.get(0));
-        File current = testFile.getParentFile();
-        while (current != null && !new File(current, "pom.xml").exists()) {
-            current = current.getParentFile();
-        }
-        return current;
-    }
-    
-    private Properties loadTestConfig(File testFile) {
-        Properties config = new Properties();
-        File projectRoot = findProjectRootForTests(java.util.List.of(testFile.getAbsolutePath()));
-        if (projectRoot != null) {
-            File configFile = new File(projectRoot, "src/main/resources/config.properties");
-            if (configFile.exists()) {
-                try (FileReader reader = new FileReader(configFile)) {
-                    config.load(reader);
-                    if (logConsumer != null) {
-                        logConsumer.accept("[INFO ] TestExecution: Loaded config from " + configFile.getAbsolutePath());
-                    }
-                } catch (java.io.IOException e) {
-                    if (logConsumer != null) {
-                        logConsumer.accept("[ERROR] TestExecution: Failed to load config file: " + e.getMessage());
-                    }
-                }
-            } else {
-                if (logConsumer != null) {
-                    logConsumer.accept("[WARN ] TestExecution: config.properties not found in " + configFile.getAbsolutePath());
-                }
-            }
-        }
-        return config;
-    }
 
     private void onStopTests() {
         logger.info("Stop Tests clicked");
@@ -466,5 +473,12 @@ public class TestExecutionPanel extends VBox {
      */
     public void setLogConsumer(Consumer<String> consumer) {
         this.logConsumer = consumer;
+    }
+
+    public void toggleMinimize(boolean minimized) {
+        for (int i = 1; i < getChildren().size(); i++) {
+            getChildren().get(i).setVisible(!minimized);
+            getChildren().get(i).setManaged(!minimized);
+        }
     }
 }

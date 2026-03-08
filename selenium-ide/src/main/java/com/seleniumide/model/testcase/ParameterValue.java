@@ -8,6 +8,13 @@ public class ParameterValue {
     private String valueClass;
     private String content;
 
+    public ParameterValue() {}
+
+    public ParameterValue(ParameterValue other) {
+        this.valueClass = other.valueClass;
+        this.content = other.content;
+    }
+
     @XmlAttribute(name = "class")
     public String getValueClass() {
         return valueClass;

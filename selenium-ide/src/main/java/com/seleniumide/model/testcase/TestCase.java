@@ -4,6 +4,7 @@ import jakarta.xml.bind.annotation.XmlAttribute;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlElementWrapper;
 import jakarta.xml.bind.annotation.XmlRootElement;
+import jakarta.xml.bind.annotation.XmlTransient;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,6 +42,11 @@ public class TestCase {
 
     public void setTitle(String title) {
         this.title = title;
+    }
+
+    @XmlTransient
+    public void setName(String name) {
+        this.setTitle(name);
     }
 
     @XmlElementWrapper(name = "steps")

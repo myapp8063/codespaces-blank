@@ -32,15 +32,14 @@
 
 .tool-bar .button {
     -fx-padding: 5px 10px;
-    -fx-background-color: #ffffff;
-    -fx-border-color: #d0d0d0;
+    -fx-background-color: #0078d4;
+    -fx-text-fill: white;
     -fx-border-radius: 3px;
     -fx-cursor: hand;
 }
 
 .tool-bar .button:hover {
-    -fx-background-color: #e8f4f8;
-    -fx-border-color: #0078d4;
+    -fx-background-color: #106ebe;
 }
 
 /* Buttons */

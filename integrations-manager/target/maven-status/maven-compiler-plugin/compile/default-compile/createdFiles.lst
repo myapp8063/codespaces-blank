@@ -1,0 +1,5 @@
+com\unifiedteststudio\integrations\ConfigurableIntegration.class
+com\unifiedteststudio\integrations\UnifiedTestStudioIntegration.class
+com\unifiedteststudio\integrations\IntegrationsManager.class
+com\unifiedteststudio\integrations\IntegrationStatus.class
+com\unifiedteststudio\integrations\IntegrationType.class

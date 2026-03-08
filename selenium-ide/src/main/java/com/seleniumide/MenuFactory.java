@@ -16,13 +16,22 @@ public final class MenuFactory {
                                  EventHandler<ActionEvent> openHandler,
                                  EventHandler<ActionEvent> saveHandler,
                                  EventHandler<ActionEvent> configHandler,
-                                 BooleanProperty saveEnabledProperty) {
-        MenuBar menuBar = new MenuBar();
+                                 EventHandler<ActionEvent> refreshHandler,
+                                 BooleanProperty saveEnabledProperty,
+                                 EventHandler<ActionEvent> resetViewsHandler,
+                                 EventHandler<ActionEvent> defaultThemeHandler,
+                                 EventHandler<ActionEvent> darkThemeHandler,
+                                 EventHandler<ActionEvent> runTestsHandler) {
+       MenuBar menuBar = new MenuBar();
+        
+        // --- File Menu ---
         Menu fileMenu = new Menu("File");
         MenuItem newProject = new MenuItem("New Project");
         if (newHandler != null) newProject.setOnAction(newHandler);
+        
         MenuItem openProject = new MenuItem("Open Project");
         if (openHandler != null) openProject.setOnAction(openHandler);
+        
         MenuItem saveProject = new MenuItem("Save");
         if (saveHandler != null) saveProject.setOnAction(saveHandler);
         if (saveEnabledProperty != null) {
@@ -33,10 +42,16 @@ public final class MenuFactory {
         MenuItem saveAll = new MenuItem("Save All");
         // No handler for now
         
+        MenuItem refresh = new MenuItem("Refresh");
+        if (refreshHandler != null) refresh.setOnAction(refreshHandler);
+
+        MenuItem resetViews = new MenuItem("Reset Views");
+        if (resetViewsHandler != null) resetViews.setOnAction(resetViewsHandler);
+        
         MenuItem exit = new MenuItem("Exit");
         exit.setOnAction(e -> javafx.application.Platform.exit());
 
-        fileMenu.getItems().addAll(newProject, openProject, new SeparatorMenuItem(), saveProject, saveAll, new SeparatorMenuItem(), exit);
+        fileMenu.getItems().addAll(newProject, openProject, new SeparatorMenuItem(), saveProject, saveAll, new SeparatorMenuItem(), refresh, new SeparatorMenuItem(), resetViews, new SeparatorMenuItem(), exit);
 
         // --- Edit Menu ---
         Menu editMenu = new Menu("Edit");
@@ -51,12 +66,21 @@ public final class MenuFactory {
 
         // --- View Menu ---
         Menu viewMenu = new Menu("View");
+        Menu themesMenu = new Menu("Themes");
+        MenuItem defaultTheme = new MenuItem("Default Theme");
+        if (defaultThemeHandler != null) defaultTheme.setOnAction(defaultThemeHandler);
+        MenuItem darkTheme = new MenuItem("Dark Theme");
+        if (darkThemeHandler != null) darkTheme.setOnAction(darkThemeHandler);
+        themesMenu.getItems().addAll(defaultTheme, darkTheme);
+        
         viewMenu.getItems().addAll(
                 new MenuItem("Zoom In"),
                 new MenuItem("Zoom Out"),
                 new SeparatorMenuItem(),
                 new CheckMenuItem("Show Toolbar"),
-                new CheckMenuItem("Show Status Bar")
+                new CheckMenuItem("Show Status Bar"),
+                new SeparatorMenuItem(),
+                themesMenu
         );
 
         // --- Tools Menu ---

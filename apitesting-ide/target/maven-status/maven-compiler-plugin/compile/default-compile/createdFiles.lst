@@ -1,0 +1,7 @@
+com\apitestingide\App.class
+com\apitestingide\model\ApiRequest.class
+com\apitestingide\services\DatabaseService.class
+com\apitestingide\MainViewController.class
+com\apitestingide\model\Collection.class
+com\apitestingide\runners\TestScriptRunner.class
+com\apitestingide\util\JsonSyntaxHighlighter.class

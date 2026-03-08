@@ -2,6 +2,7 @@ package com.seleniumide.ui.dialogs;
 
 import com.seleniumide.reporting.PdfReportGenerator;
 import com.seleniumide.runner.TestExecutionReport;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
@@ -12,10 +13,7 @@ import java.io.File;
 
 public class ExportReportDialog extends Dialog<Void> {
 
-    private final TestExecutionReport report;
-
     public ExportReportDialog(TestExecutionReport report) {
-        this.report = report;
         setTitle("Export Report to PDF");
         setHeaderText("Choose a file name and location for the PDF report.");
 
@@ -61,7 +59,22 @@ public class ExportReportDialog extends Dialog<Void> {
                 }
                 File outputFile = new File(folderField.getText(), fileName);
                 PdfReportGenerator generator = new PdfReportGenerator();
-                generator.generate(outputFile, report);
+                boolean success = generator.generate(outputFile, report);
+
+                Platform.runLater(() -> {
+                    Alert feedback = new Alert(Alert.AlertType.INFORMATION);
+                    if (success) {
+                        feedback.setTitle("Export Successful");
+                        feedback.setHeaderText("Report generated successfully.");
+                        feedback.setContentText("The report has been saved to:\n" + outputFile.getAbsolutePath());
+                    } else {
+                        feedback.setAlertType(Alert.AlertType.ERROR);
+                        feedback.setTitle("Export Failed");
+                        feedback.setHeaderText("Report generation failed.");
+                        feedback.setContentText("Please check the application logs for more details.");
+                    }
+                    feedback.showAndWait();
+                });
             }
             return null;
         });

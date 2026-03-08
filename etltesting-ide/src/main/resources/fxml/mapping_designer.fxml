@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.*?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.yourcompany.etlide.controllers.MappingDesignerController">
+
+    <left>
+        <VBox spacing="10" padding="10">
+            <Label text="Source Columns" style="-fx-font-size: 16px;"/>
+            <TableView fx:id="sourceTable" prefHeight="600">
+                <columns>
+                    <TableColumn text="Column" fx:id="sourceColName"/>
+                    <TableColumn text="Type" fx:id="sourceColType"/>
+                </columns>
+            </TableView>
+        </VBox>
+    </left>
+
+    <right>
+        <VBox spacing="10" padding="10">
+            <Label text="Target Columns" style="-fx-font-size: 16px;"/>
+            <TreeView fx:id="targetTree" prefHeight="600"/>
+        </VBox>
+    </right>
+
+    <center>
+        <VBox padding="10" spacing="10">
+            <Label text="Mappings" style="-fx-font-size: 16px;"/>
+            <TableView fx:id="mappingTable">
+                <columns>
+                    <TableColumn fx:id="mapSourceCol" text="Source Column"/>
+                    <TableColumn fx:id="mapTargetCol" text="Target Column"/>
+                    <TableColumn fx:id="mapTransformCol" text="Transformation"/>
+                </columns>
+            </TableView>
+
+            <HBox spacing="10">
+                <Label text="Transformation:"/>
+                <ComboBox fx:id="transformationCombo"/>
+                #onApplyTransformation
+                <Button text="ng
+            </HBox>
+
+            <HBox spacing="10">
+                #onSaveMapping
+                <onLoadMapping
+            </HBox>
+        </VBox>
+    </center>
+</BorderPane>

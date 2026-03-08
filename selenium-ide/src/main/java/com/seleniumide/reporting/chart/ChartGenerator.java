@@ -26,6 +26,7 @@ public class ChartGenerator {
                 false
         );
 
+        @SuppressWarnings("unchecked")
         PiePlot<String> plot = (PiePlot<String>) pieChart.getPlot();
         plot.setSectionPaint("Passed", new Color(0, 176, 80)); // Green
         plot.setSectionPaint("Failed", new Color(255, 0, 0));   // Red

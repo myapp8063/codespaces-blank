@@ -4,6 +4,8 @@ import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.scene.control.*;
 import javafx.beans.property.BooleanProperty;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 
 /**
  * Small factory for creating the application toolbar.
@@ -11,12 +13,16 @@ import javafx.beans.property.BooleanProperty;
 public final class ToolBarFactory {
     private ToolBarFactory() {}
 
+
     public static ToolBar create(EventHandler<ActionEvent> newHandler,
                                  EventHandler<ActionEvent> openHandler,
                                  EventHandler<ActionEvent> saveHandler,
                                  EventHandler<ActionEvent> runHandler,
                                  EventHandler<ActionEvent> stopHandler,
-                                 BooleanProperty runEnabled) {
+                                 BooleanProperty runEnabled,
+                                 EventHandler<ActionEvent> configHandler,
+                                 EventHandler<ActionEvent> scriptTestHandler,
+                                 EventHandler<ActionEvent> executionPanelHandler) {
         ToolBar toolBar = new ToolBar();
         toolBar.setStyle("-fx-background-color: #f9f9f9;");
 
@@ -39,8 +45,31 @@ public final class ToolBarFactory {
         }
         Button stopButton = new Button("⏹ Stop");
         if (stopHandler != null) stopButton.setOnAction(stopHandler);
-        toolBar.getItems().addAll(toolbarRunButton, stopButton);
+        
+        Button scriptTestButton = new Button("🎬 Script Test");
+        scriptTestButton.setStyle("-fx-font-size: 11px; -fx-padding: 5px 10px;");
+        if (scriptTestHandler != null) scriptTestButton.setOnAction(scriptTestHandler);
+        
+        toolBar.getItems().addAll(toolbarRunButton, stopButton, scriptTestButton);
 
+        toolBar.getItems().add(new Separator());
+
+        Button configButton = new Button("⚙️ Config");
+        configButton.setStyle("-fx-font-size: 11px; -fx-padding: 5px 10px;");
+        if (configHandler != null) configButton.setOnAction(configHandler);
+        toolBar.getItems().add(configButton);
+        
+        toolBar.getItems().add(new Separator());
+
+        Region spacer = new Region();
+        toolBar.getItems().add(spacer);
+        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+
+        Button executionPanelButton = new Button("Execution Panel");
+        executionPanelButton.setStyle("-fx-font-size: 11px; -fx-padding: 5px 10px;");
+        if (executionPanelHandler != null) executionPanelButton.setOnAction(executionPanelHandler);
+        toolBar.getItems().add(executionPanelButton);
+        
         toolBar.getItems().add(new Separator());
 
         Label statusIconLabel = new Label("●");

@@ -31,23 +31,41 @@ public final class StartupDialog {
                                    Runnable onOpen,
                                    Runnable onSkipped,
                                    Consumer<String> logConsumer) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.initOwner(owner);
-        alert.setTitle("Welcome to SeleniumIDE");
-        alert.setHeaderText("Open or create a project");
-        alert.setContentText("Would you like to open an existing project or create a new one?");
-        ButtonType openBtn = new ButtonType("Open Existing");
-        ButtonType createBtn = new ButtonType("Create New");
-        ButtonType skipBtn = new ButtonType("Skip", ButtonBar.ButtonData.CANCEL_CLOSE);
-        alert.getButtonTypes().setAll(openBtn, createBtn, skipBtn);
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.initOwner(owner);
+        dialog.setTitle("Welcome to Unified Testing Studio");
+        dialog.setHeaderText("What would you like to do?");
+        dialog.getDialogPane().setPrefWidth(550);
 
-        alert.showAndWait().ifPresent(choice -> {
+        VBox content = new VBox(15);
+        content.setPadding(new Insets(20, 20, 10, 20));
+
+        Label welcomeLabel = new Label("Welcome to your automated testing assistant!");
+        welcomeLabel.setStyle("-fx-font-size: 1.2em; -fx-font-weight: bold;");
+
+        Label infoLabel = new Label("Create a new project to start from scratch, or open an existing one to continue your work.");
+        infoLabel.setWrapText(true);
+
+        content.getChildren().addAll(welcomeLabel, infoLabel);
+
+        dialog.getDialogPane().setContent(content);
+
+        ButtonType openBtn = new ButtonType("Open Existing Project");
+        ButtonType createBtn = new ButtonType("Create New Project");
+        ButtonType skipBtn = new ButtonType("Continue without project", ButtonBar.ButtonData.CANCEL_CLOSE);
+
+        dialog.getDialogPane().getButtonTypes().setAll(createBtn, openBtn, skipBtn);
+
+        // This is a bit of a hack to style buttons, since JavaFX dialogs are tricky
+        dialog.getDialogPane().getScene().getWindow().sizeToScene();
+
+        dialog.showAndWait().ifPresent(choice -> {
             if (choice == openBtn) {
                 if (onOpen != null) onOpen.run();
             } else if (choice == createBtn) {
                 showCreateDialog(owner, onCreated, logConsumer);
             } else if (choice == skipBtn) {
-                if(onSkipped != null) onSkipped.run();
+                if (onSkipped != null) onSkipped.run();
             }
         });
     }
@@ -56,7 +74,7 @@ public final class StartupDialog {
         Dialog<ButtonType> dlg = new Dialog<>();
         dlg.initOwner(owner);
         dlg.setTitle("Create New Project");
-        dlg.setHeaderText("Create a new Selenium project from template");
+        dlg.setHeaderText("Create a new Unified Testing Studio project from template");
         ButtonType createBtn = new ButtonType("Create", ButtonBar.ButtonData.OK_DONE);
         dlg.getDialogPane().getButtonTypes().addAll(createBtn, ButtonType.CANCEL);
 
@@ -66,7 +84,7 @@ public final class StartupDialog {
         grid.setPadding(new Insets(10));
 
         TextField projectName = new TextField();
-        projectName.setPromptText("project-name");
+        projectName.setPromptText("my-new-test-project");
         TextField groupId = new TextField("com.example");
         TextField basePath = new TextField();
         basePath.setPrefWidth(400);

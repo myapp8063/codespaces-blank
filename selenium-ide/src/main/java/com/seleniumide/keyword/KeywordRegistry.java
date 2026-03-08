@@ -23,8 +23,21 @@ public class KeywordRegistry {
         return keywordDescriptorMap.get(apiId);
     }
 
+    public KeywordDescriptor getKeywordDescriptorByName(String name) {
+        return keywordDescriptorMap.values().stream()
+                .filter(d -> d.getName().equalsIgnoreCase(name))
+                .findFirst()
+                .orElse(null);
+    }
+
     public List<KeywordDescriptor> getAllKeywordDescriptors() {
         return new ArrayList<>(keywordDescriptorMap.values());
+    }
+
+    public List<KeywordDescriptor> getElementBasedKeywordDescriptors() {
+        return keywordDescriptorMap.values().stream()
+                .filter(KeywordDescriptor::isElementBased)
+                .collect(java.util.stream.Collectors.toList());
     }
 
     public Keyword getKeyword(String apiId) {

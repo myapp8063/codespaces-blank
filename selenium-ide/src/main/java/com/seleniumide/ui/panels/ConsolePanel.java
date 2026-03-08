@@ -7,15 +7,11 @@ import javafx.scene.control.TextArea;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * Dedicated console panel for runtime logs with simple toolbar
  */
 public class ConsolePanel extends VBox {
-    private static final Logger logger = LoggerFactory.getLogger(ConsolePanel.class);
-
     private final TextArea consoleArea;
     private final CheckBox autoScroll;
 

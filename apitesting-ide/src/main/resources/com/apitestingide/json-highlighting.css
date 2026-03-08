@@ -1,0 +1,24 @@
+.json-key {
+    -fx-fill: #9C27B0; /* Deep Purple */
+    -fx-font-weight: bold;
+}
+
+.json-string {
+    -fx-fill: #4CAF50; /* Green */
+}
+
+.json-number {
+    -fx-fill: #FF9800; /* Orange */
+}
+
+.json-boolean {
+    -fx-fill: #F44336; /* Red */
+}
+
+.json-null {
+    -fx-fill: #9E9E9E; /* Grey */
+}
+
+.json-brace {
+    -fx-fill: #2196F3; /* Blue */
+}

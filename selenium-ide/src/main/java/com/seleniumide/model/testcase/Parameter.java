@@ -7,7 +7,15 @@ public class Parameter {
 
     private String id;
     private ParameterValue parameterValue;
-    private ElementLocator elementLocator;
+
+    public Parameter() {}
+
+    public Parameter(Parameter other) {
+        this.id = other.id;
+        if (other.parameterValue != null) {
+            this.parameterValue = new ParameterValue(other.parameterValue);
+        }
+    }
 
     @XmlAttribute
     public String getId() {
@@ -20,19 +28,13 @@ public class Parameter {
 
     @XmlElement(name = "value")
     public ParameterValue getParameterValue() {
+        if (parameterValue == null) {
+            parameterValue = new ParameterValue();
+        }
         return parameterValue;
     }
 
     public void setParameterValue(ParameterValue parameterValue) {
         this.parameterValue = parameterValue;
-    }
-
-    @XmlElement(name = "target")
-    public ElementLocator getElementLocator() {
-        return elementLocator;
-    }
-
-    public void setElementLocator(ElementLocator elementLocator) {
-        this.elementLocator = elementLocator;
     }
 }

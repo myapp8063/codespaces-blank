@@ -1,11 +1,12 @@
 package com.seleniumide.ui.panels;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.function.Consumer;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
-import com.seleniumide.ui.dialogs.ExportReportDialog;
-import javafx.scene.control.Alert;
 import javafx.scene.layout.VBox;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,8 +17,8 @@ import org.slf4j.LoggerFactory;
 public class ReportViewerPanel extends VBox {
     private static final Logger logger = LoggerFactory.getLogger(ReportViewerPanel.class);
 
-    private ConsolePanel consolePanel;
     private TabPane reportTabs;
+    private TabPane logsTabPane;
     private TextArea reportsArea;
     private Button exportBtn;
 
@@ -34,26 +35,29 @@ public class ReportViewerPanel extends VBox {
         // Toolbar
         HBox toolbar = createToolbar();
         getChildren().add(toolbar);
-
-        // Report tabs
+    
+        // Main TabPane
         reportTabs = new TabPane();
-        reportTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.SELECTED_TAB);
-
+        reportTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        VBox.setVgrow(reportTabs, javafx.scene.layout.Priority.ALWAYS);
+    
         // Reports Tab
         Tab reportsTab = new Tab("Reports", createReportsView());
-        reportsTab.setClosable(false);
-
-        // Logs Tab
-        Tab logsTab = new Tab("Console Logs", createLogsView());
-        logsTab.setClosable(false);
-
+    
+        // Logs Tab (which will contain its own TabPane for individual run logs)
+        logsTabPane = new TabPane();
+        logsTabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.ALL_TABS);
+        Tab logsContainerTab = new Tab("Console Logs", logsTabPane);
+    
         // Debug Tab
         Tab debugTab = new Tab("Debug Info", createDebugView());
-        debugTab.setClosable(false);
-
-        reportTabs.getTabs().addAll(reportsTab, logsTab, debugTab);
-        reportTabs.getSelectionModel().select(logsTab);
-        VBox.setVgrow(reportTabs, javafx.scene.layout.Priority.ALWAYS);
+    
+        reportTabs.getTabs().addAll(reportsTab, logsContainerTab, debugTab);
+        reportTabs.getSelectionModel().select(logsContainerTab);
+        
+        // Create a default initial log tab
+        createNewLogTab("Main");
+        
         getChildren().add(reportTabs);
     }
 
@@ -64,7 +68,6 @@ public class ReportViewerPanel extends VBox {
 
         exportBtn = new Button("Export Report");
         exportBtn.setStyle("-fx-font-size: 10px;");
-        // exportBtn.setOnAction(e -> onExportReport());
         exportBtn.setDisable(true);
 
         Button clearBtn = new Button("Clear");
@@ -126,17 +129,16 @@ public class ReportViewerPanel extends VBox {
         return reportsView;
     }
 
-    private VBox createLogsView() {
-        VBox logsView = new VBox(5);
-        logsView.setPadding(new Insets(5));
-
-        Label logsLabel = new Label("Console Output & Logs");
-        logsLabel.setStyle("-fx-font-weight: bold;");
-        consolePanel = new ConsolePanel();
-
-        VBox.setVgrow(consolePanel, javafx.scene.layout.Priority.ALWAYS);
-        logsView.getChildren().addAll(logsLabel, consolePanel);
-        return logsView;
+    public Consumer<String> createNewLogTab(String name) {
+        ConsolePanel newConsole = new ConsolePanel();
+        String tabName = name + " - " + new SimpleDateFormat("HH:mm:ss").format(new Date());
+        Tab newLogTab = new Tab(tabName, newConsole);
+        newLogTab.setClosable(true);
+        
+        logsTabPane.getTabs().add(newLogTab);
+        logsTabPane.getSelectionModel().select(newLogTab);
+        
+        return newConsole::appendLog;
     }
 
     private VBox createDebugView() {
@@ -175,20 +177,11 @@ public class ReportViewerPanel extends VBox {
         return debugView;
     }
 
-    private void onExportReport() {
-        // This functionality is now handled by the TestExecutionPanel
-        logger.warn("Legacy Export Report clicked and is disabled.");
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Feature Moved");
-        alert.setHeaderText("Export functionality has been moved.");
-        alert.setContentText("Please use the 'Export' button in the 'Test Execution' panel after a test run is complete.");
-        alert.showAndWait();
-    }
-
     private void onClearReports() {
         logger.info("Clear Reports clicked");
-        if (consolePanel != null) {
-            consolePanel.clear();
+        Tab selectedLogTab = logsTabPane.getSelectionModel().getSelectedItem();
+        if (selectedLogTab != null && selectedLogTab.getContent() instanceof ConsolePanel) {
+            ((ConsolePanel) selectedLogTab.getContent()).clear();
         }
     }
 
@@ -197,12 +190,30 @@ public class ReportViewerPanel extends VBox {
     }
 
     public TextArea getReportArea() {
-        return consolePanel != null ? consolePanel.getTextArea() : null;
+        Tab selectedLogTab = logsTabPane.getSelectionModel().getSelectedItem();
+        if (selectedLogTab != null && selectedLogTab.getContent() instanceof ConsolePanel) {
+            return ((ConsolePanel) selectedLogTab.getContent()).getTextArea();
+        }
+        return null;
     }
 
     public void appendLog(String log) {
-        if (consolePanel != null) {
-            consolePanel.appendLog(log);
+        // Append to the currently selected log tab, or the first one if none is selected
+        Tab selected = logsTabPane.getSelectionModel().getSelectedItem();
+        if (selected == null && !logsTabPane.getTabs().isEmpty()) {
+            selected = logsTabPane.getTabs().get(0);
         }
+        
+        if (selected != null && selected.getContent() instanceof ConsolePanel) {
+            ((ConsolePanel) selected.getContent()).appendLog(log);
+        } else {
+            // Fallback: if no tabs exist, create one
+            Consumer<String> logger = createNewLogTab("Default");
+            logger.accept(log);
+        }
+    }
+    
+    public void clearLogs() {
+        onClearReports();
     }
 }

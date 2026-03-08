@@ -10,7 +10,7 @@ import java.util.List;
 public class TestData {
 
     private List<String> headers = new ArrayList<>();
-    private List<List<String>> rows = new ArrayList<>();
+    private List<Row> rows = new ArrayList<>();
 
     @XmlElementWrapper(name = "headers")
     @XmlElement(name = "header")
@@ -24,11 +24,11 @@ public class TestData {
 
     @XmlElementWrapper(name = "rows")
     @XmlElement(name = "row")
-    public List<List<String>> getRows() {
+    public List<Row> getRows() {
         return rows;
     }
 
-    public void setRows(List<List<String>> rows) {
+    public void setRows(List<Row> rows) {
         this.rows = rows;
     }
 }

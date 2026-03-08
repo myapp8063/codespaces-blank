@@ -1,17 +1,20 @@
 package com.seleniumide.ui.panels;
 
+import com.seleniumide.core.preferences.PreferencesManager;
 import com.seleniumide.model.TestSuite;
 import com.seleniumide.model.TestSuiteManager;
-import com.seleniumide.model.pom.PageObject;
 import com.seleniumide.model.pom.PageObjectManager;
 import com.seleniumide.model.testcase.TestCase;
 import com.seleniumide.model.testcase.TestModelManager;
+import com.seleniumide.model.testcase.TestStep;
 import com.seleniumide.ui.dialogs.NewTestCaseDialog;
 import jakarta.xml.bind.JAXBException;
 import javafx.scene.control.*;
 import java.io.File;
+import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javafx.scene.layout.VBox;
 import org.slf4j.Logger;
@@ -29,10 +32,13 @@ public class ProjectExplorerPanel extends VBox {
     private ContextMenu contextMenu;
     private File currentProjectDir;
     private Consumer<File> onFileOpen;
+    private BiConsumer<File, String> onScriptTest;
     private Label projectPathLabel;
+    private PreferencesManager preferencesManager;
 
-    public ProjectExplorerPanel() {
+    public ProjectExplorerPanel(PreferencesManager preferencesManager) {
         super(5);
+        this.preferencesManager = preferencesManager;
         setStyle("-fx-border-color: #d0d0d0; -fx-padding: 5px;");
         initializeComponents();
         logger.debug("ProjectExplorerPanel initialized");
@@ -131,6 +137,10 @@ public class ProjectExplorerPanel extends VBox {
         this.onFileOpen = cb;
     }
 
+    public void setOnScriptTest(BiConsumer<File, String> onScriptTest) {
+        this.onScriptTest = onScriptTest;
+    }
+
     /** Remove all projects from the explorer and show only the default root label. */
     public void clearProjects() {
         currentProjectDir = null;
@@ -204,11 +214,8 @@ public class ProjectExplorerPanel extends VBox {
         projectTree.setContextMenu(contextMenu);
         
         
-        // Make tree scrollable
-        ScrollPane scrollPane = new ScrollPane(projectTree);
-        scrollPane.setFitToWidth(true);
-        VBox.setVgrow(scrollPane, javafx.scene.layout.Priority.ALWAYS);
-        getChildren().add(scrollPane);
+        VBox.setVgrow(projectTree, javafx.scene.layout.Priority.ALWAYS);
+        getChildren().add(projectTree);
     }
 
     private ToolBar createToolbar() {
@@ -245,40 +252,27 @@ public class ProjectExplorerPanel extends VBox {
         MenuItem editProject = new MenuItem("Edit Project");
         editProject.setOnAction(e -> logger.info("Edit Project clicked"));
         
-        MenuItem deleteProject = new MenuItem("Delete");
-        deleteProject.setOnAction(e -> logger.info("Delete Project clicked"));
+        MenuItem deleteItem = new MenuItem("Delete");
+        deleteItem.setOnAction(e -> deleteSelectedFile());
         
-        contextMenu.getItems().addAll(newTestCaseItem, newPageObjectItem, new SeparatorMenuItem(), runTests, editProject, new SeparatorMenuItem(), deleteProject);
+        contextMenu.getItems().addAll(newTestCaseItem, newPageObjectItem, new SeparatorMenuItem(), runTests, editProject, new SeparatorMenuItem(), deleteItem);
 
         projectTree.setOnContextMenuRequested(event -> {
             TreeItem<String> selectedItem = projectTree.getSelectionModel().getSelectedItem();
-            File selectedFile = getFileFromTreeItem(selectedItem);
-            boolean isDirectory = selectedFile != null && selectedFile.isDirectory();
-            newTestCaseItem.setDisable(!isDirectory);
-            newPageObjectItem.setDisable(!isDirectory);
+            if (selectedItem != null) {
+                File selectedFile = getFileFromTreeItem(selectedItem);
+                boolean isDirectory = selectedFile != null && selectedFile.isDirectory();
+                newTestCaseItem.setDisable(!isDirectory);
+                newPageObjectItem.setDisable(!isDirectory);
+                deleteItem.setDisable(selectedFile == null);
+            } else {
+                newTestCaseItem.setDisable(true);
+                newPageObjectItem.setDisable(true);
+                deleteItem.setDisable(true);
+            }
         });
     }
 
-    private void addSampleProjects() {
-        TreeItem<String> project1 = new TreeItem<>("TestProject_01");
-        project1.getChildren().add(createTestSuite("Login Tests", 3));
-        project1.getChildren().add(createTestSuite("Dashboard Tests", 5));
-        project1.getChildren().add(createTestSuite("Settings Tests", 2));
-        
-        TreeItem<String> project2 = new TreeItem<>("TestProject_02");
-        project2.getChildren().add(createTestSuite("API Tests", 8));
-        
-    rootItem.getChildren().add(project1);
-    rootItem.getChildren().add(project2);
-    }
-
-    private TreeItem<String> createTestSuite(String suiteName, int testCount) {
-        TreeItem<String> suite = new TreeItem<>(suiteName);
-        for (int i = 1; i <= testCount; i++) {
-            suite.getChildren().add(new TreeItem<>("Test_" + i));
-        }
-        return suite;
-    }
 
     private void onNewProject() {
         logger.info("New Project action triggered");
@@ -299,7 +293,7 @@ public class ProjectExplorerPanel extends VBox {
         File selectedDir = getFileFromTreeItem(selectedItem);
         if (selectedDir == null || !selectedDir.isDirectory()) return;
 
-        NewTestCaseDialog dialog = new NewTestCaseDialog(selectedDir);
+        NewTestCaseDialog dialog = new NewTestCaseDialog(selectedDir, currentProjectDir, preferencesManager);
         dialog.showAndWait().ifPresent(testName -> {
             if (testName != null && !testName.trim().isEmpty()) {
                 String fileName = testName.trim().endsWith(".utstest") ? testName.trim() : testName.trim() + ".utstest";
@@ -308,9 +302,24 @@ public class ProjectExplorerPanel extends VBox {
                 try {
                     TestCase newTestCase = new TestCase();
                     newTestCase.setTitle(testName);
+
+                    TestStep launchStep = new TestStep();
+                    launchStep.setApiId("com.seleniumide.core.Launch");
+                    launchStep.getOrCreateParameter("browser").getParameterValue().setValue(dialog.getBrowser());
+                    newTestCase.getSteps().add(launchStep);
+
+                    TestStep navigateStep = new TestStep();
+                    navigateStep.setApiId("com.seleniumide.core.Navigate");
+                    navigateStep.getOrCreateParameter("url").getParameterValue().setValue(dialog.getUrl());
+                    newTestCase.getSteps().add(navigateStep);
+
                     TestModelManager.saveToFile(newTestCase, newFile);
+
                     logger.info("Created new test case: {}", newFile.getAbsolutePath());
                     loadProject(currentProjectDir); // Refresh tree
+                    if (dialog.isLaunchScriptBuilderSelected() && onScriptTest != null) {
+                        onScriptTest.accept(newFile, dialog.getUrl());
+                    }
                 } catch (JAXBException ex) {
                     logger.error("Failed to save new test case file.", ex);
                 }
@@ -333,13 +342,13 @@ public class ProjectExplorerPanel extends VBox {
             if (fileName != null && !fileName.trim().isEmpty()) {
                 String finalName = fileName.trim().endsWith(".utpom") ? fileName.trim() : fileName.trim() + ".utpom";
                 File newFile = new File(selectedDir, finalName);
-                try {
-                    PageObject newPageObject = new PageObject();
-                    newPageObject.setPageName(fileName.trim().replace(".utpom", ""));
-                    PageObjectManager.saveToFile(newPageObject, newFile);
+                 try {
+                    String className = com.seleniumide.model.pom.JavaPageObjectGenerator.convertToClassName(fileName.replace(".utpom", ""));
+                    String packageName = "com.seleniumide.pageobjects"; // Or determine dynamically
+                    PageObjectManager.createPageObjectFile(newFile, className, packageName);
                     logger.info("Created new page object: {}", newFile.getAbsolutePath());
                     loadProject(currentProjectDir); // Refresh tree
-                } catch (JAXBException ex) {
+                } catch (IOException ex) {
                     logger.error("Failed to save new page object file.", ex);
                 }
             }
@@ -364,6 +373,30 @@ public class ProjectExplorerPanel extends VBox {
 
         String relativePath = String.join(File.separator, parts);
         return new File(currentProjectDir, relativePath);
+    }
+
+    private void deleteSelectedFile() {
+        TreeItem<String> selectedItem = projectTree.getSelectionModel().getSelectedItem();
+        if (selectedItem == null) return;
+
+        File selectedFile = getFileFromTreeItem(selectedItem);
+        if (selectedFile == null) return;
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Confirm Deletion");
+        alert.setHeaderText("Are you sure you want to delete this file?");
+        alert.setContentText(selectedFile.getAbsolutePath());
+
+        alert.showAndWait().ifPresent(response -> {
+            if (response == ButtonType.OK) {
+                if (selectedFile.delete()) {
+                    logger.info("Deleted file: {}", selectedFile.getAbsolutePath());
+                    loadProject(currentProjectDir); // Refresh tree
+                } else {
+                    logger.error("Failed to delete file: {}", selectedFile.getAbsolutePath());
+                }
+            }
+        });
     }
 
     public TreeView<String> getProjectTree() {

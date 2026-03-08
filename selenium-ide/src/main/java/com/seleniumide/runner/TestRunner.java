@@ -1,22 +1,20 @@
 package com.seleniumide.runner;
 
 import com.seleniumide.model.testcase.TestCase;
+import org.openqa.selenium.WebDriver;
 import java.util.List;
-import java.util.Properties;
 import java.util.function.Consumer;
 
 public class TestRunner implements Runnable {
 
     private final List<TestCase> testCases;
     private final TestExecutor testExecutor;
-    private final Properties config;
     private final Consumer<TestExecutionReport> onComplete;
     private final Consumer<String> logger;
 
-    public TestRunner(List<TestCase> testCases, TestExecutor testExecutor, Properties config, Consumer<TestExecutionReport> onComplete, Consumer<String> logger) {
+    public TestRunner(List<TestCase> testCases, TestExecutor testExecutor, Consumer<TestExecutionReport> onComplete, Consumer<String> logger) {
         this.testCases = testCases;
         this.testExecutor = testExecutor;
-        this.config = config;
         this.onComplete = onComplete;
         this.logger = logger;
     }
@@ -30,15 +28,19 @@ public class TestRunner implements Runnable {
     @Override
     public void run() {
         TestExecutionReport report = new TestExecutionReport();
+        TestContext context = new TestContext();
+        WebDriver driver = null;
         try {
-            // Set the loaded config properties as system properties for the test context
-            config.forEach((key, value) -> System.setProperty((String) key, (String) value));
-
             log("Starting test execution for " + testCases.size() + " test case(s).");
+
+            // WebDriver will be initialized by a keyword (e.g., Launch) within the test case.
+            // boolean headless = Boolean.parseBoolean(config.getProperty("headless", "false"));
+            // driver = WebDriverFactory.createWebDriver(config.getProperty("browser", "chrome"), headless);
+            // context.setDriver(driver);
 
             for (TestCase testCase : testCases) {
                 log("Executing test case: " + testCase.getTitle());
-                TestCaseResult result = testExecutor.execute(testCase);
+                TestCaseResult result = testExecutor.execute(testCase, context);
                 report.addTestCaseResult(result);
                 log("Finished test case: " + testCase.getTitle() + " with status: " + result.getStatus());
             }
@@ -67,8 +69,11 @@ public class TestRunner implements Runnable {
                 onComplete.accept(report);
             }
         } finally {
-            // Clean up system properties
-            config.keySet().forEach(key -> System.clearProperty((String) key));
+            driver = context.getDriver();
+            if (driver != null) {
+                driver.quit();
+                log("Browser closed.");
+            }
         }
     }
 }
